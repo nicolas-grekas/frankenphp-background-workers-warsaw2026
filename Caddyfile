@@ -42,5 +42,15 @@ http://localhost:8080 {
 			num 4
 			tasks wiki.analyze
 		}
+
+		# owns the room: the taps of the phones come as "room.play" tasks,
+		# the cues of the deck as "room.stage" ones; publishes the "room" vars
+		worker {
+			file ../bin/worker.php
+			name room
+			background
+			vars room
+			tasks room.play room.stage
+		}
 	}
 }

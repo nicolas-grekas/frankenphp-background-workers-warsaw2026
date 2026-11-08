@@ -127,6 +127,43 @@ body.talk { margin: 0; overflow: hidden; background: #05070b; }
 .vs .verdict { margin-top: 28px; font-size: 38px; font-weight: 700; color: var(--text); }
 .vs .ours { border-color: var(--accent); }
 
+/* the race: the QR code to join, the scores, the room against Wikimedia */
+.slide.race h2 { margin-bottom: 36px; }
+.race-grid { display: grid; grid-template-columns: 400px 1fr; gap: 72px; flex: 1; min-height: 0; }
+.join { text-align: center; }
+.join .qr { background: #fff; border-radius: 24px; padding: 14px; }
+.join .qr svg { display: block; width: 100%; height: auto; }
+.join-url { font-size: 34px; font-weight: 700; margin: 22px 0 6px !important; }
+.join .muted { font-size: 28px; }
+.board { display: flex; flex-direction: column; min-width: 0; }
+.race-clock { font-size: 110px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; color: var(--accent); }
+.race-teams { list-style: none; margin: 30px 0 0; padding: 0; display: grid; gap: 16px; }
+.race-teams li { display: grid; grid-template-columns: 170px 1fr 190px; align-items: center; gap: 22px; font-size: 36px; font-weight: 700; }
+.race-teams .track { height: 46px; border-radius: 12px; background: var(--card); overflow: hidden; }
+.race-teams .bar { display: block; height: 100%; width: var(--w); background: var(--team); border-radius: 12px; transition: width 0.25s ease; }
+.race-teams .score { text-align: right; font-variant-numeric: tabular-nums; }
+.versus { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: auto; }
+.versus strong { display: block; font-size: 84px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
+.versus strong.wiki { color: var(--bots); }
+.versus span { display: block; font-size: 26px; color: var(--muted); margin-top: 8px; }
+.versus .spark { height: 110px; }
+.spark.wiki .line { stroke: var(--bots); }
+.spark.wiki .area { fill: color-mix(in srgb, var(--bots) 18%, transparent); }
+
+/* the x-ray of the process */
+.slide.xray { padding-top: 48px; padding-bottom: 40px; }
+.xray-head { display: flex; justify-content: space-between; align-items: center; gap: 40px; margin-bottom: 12px; }
+.xray-head h2 { margin: 0; }
+.xray-hud { display: flex; align-items: center; gap: 36px; }
+.xray-hud .race-clock { font-size: 64px; min-width: 170px; text-align: right; }
+.race-teams.mini { margin: 0; gap: 4px; width: 560px; }
+.race-teams.mini li { grid-template-columns: 110px 1fr 120px; font-size: 22px; gap: 14px; }
+.race-teams.mini .track { height: 18px; border-radius: 6px; }
+canvas.xray { display: block; width: 1680px; height: 700px; }
+.slide.xray .legend-row { margin-top: 10px; font-size: 24px; }
+.legend-row i.dot { border: 0; border-radius: 50%; width: 18px; height: 18px; vertical-align: 0; }
+.slide.xray .caption { padding-top: 12px; }
+
 .footer { position: absolute; left: 120px; right: 120px; bottom: 36px; display: flex; justify-content: space-between; font-size: 22px; color: #4d566b; }
 .progressbar { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--accent); transition: width 0.3s ease; }
 

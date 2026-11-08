@@ -2,8 +2,11 @@
 // then moves on. "s" opens the presenter view, synced through a
 // BroadcastChannel; "f" toggles fullscreen, "b" blacks the screen out. In
 // the presenter view, "t" or a click on the clock pauses and resumes it, "r"
-// resets it.
-import { analyze, number, render, restart, stopAnalysis, subscribe } from './live.js';
+// resets it. A step with data-cue cues the room or the server when the next
+// key shows it, from the window that got the key.
+import { analyze, cue, number, render, restart, stopAnalysis, subscribe } from './live.js';
+import { renderRoom } from './room.js';
+import { Xray } from './xray.js';
 
 const deck = document.getElementById('deck');
 const presenter = document.body.classList.contains('presenter');
@@ -57,7 +60,22 @@ function show(newIndex, newStep, broadcast = true) {
 }
 
 function next() {
-    step < stepsOf(slides(main)[index]).length ? show(index, step + 1) : show(index + 1, 0);
+    const steps = stepsOf(slides(main)[index]);
+    if (step < steps.length) {
+        stage(steps[step]);
+        show(index, step + 1);
+    } else {
+        show(index + 1, 0);
+    }
+}
+
+function stage(element) {
+    const toast = document.getElementById('toast');
+    if ('restart' === element.dataset.cue) {
+        restart(deck.dataset.restart, toast);
+    } else if (element.dataset.cue) {
+        cue(`${JSON.parse(deck.dataset.stage)[element.dataset.cue]}?seconds=${element.dataset.seconds || 60}`, toast);
+    }
 }
 
 function previous() {
@@ -115,7 +133,7 @@ for (const frame of main.querySelectorAll('iframe[data-src]')) {
 // the widgets that poll while their slide is on screen
 const pollers = new Map();
 
-function poll(element, url, renderData) {
+function poll(element, url, renderData, every = 1000) {
     const tick = async () => {
         try {
             renderData(await (await fetch(url)).json());
@@ -124,10 +142,24 @@ function poll(element, url, renderData) {
         }
     };
     tick();
-    pollers.set(element, setInterval(tick, 1000));
+    pollers.set(element, setInterval(tick, every));
+}
+
+// the x-ray of the process, fed by the hub and by /talk/xray while on screen
+const xray = new Map();
+
+function xrayOf(canvas) {
+    if (!xray.has(canvas)) xray.set(canvas, new Xray(canvas));
+
+    return xray.get(canvas);
 }
 
 function enter(slide) {
+    for (const canvas of slide.querySelectorAll('canvas[data-xray]')) {
+        const view = xrayOf(canvas);
+        view.start();
+        poll(canvas, deck.dataset.xray, (data) => view.sample(data), 250);
+    }
     // loaded while on screen only, and never in the presenter view: each
     // page holds an event stream, and browsers allow 6 connections per host
     if (!presenter) {
@@ -164,6 +196,7 @@ function leave(slide) {
         }
     }
     for (const panel of slide.querySelectorAll('[data-analysis-panel]')) stopAnalysis(panel);
+    for (const canvas of slide.querySelectorAll('canvas[data-xray]')) xrayOf(canvas).stop();
     for (const frame of slide.querySelectorAll('iframe[data-src]')) frame.src = 'about:blank';
 }
 
@@ -210,7 +243,29 @@ function drawClock() {
 document.querySelector('[data-clock]')?.addEventListener('click', toggleClock);
 setInterval(drawClock, 1000);
 
-subscribe(deck.dataset.hub, deck.dataset.stats, (snapshot) => render(document, snapshot));
+// the peaks the x-ray measured, for the slide after the race
+function renderPeaks() {
+    const peaks = { requests: Math.max(0, ...[...xray.values()].map((view) => view.peaks.requests)) };
+    for (const element of document.querySelectorAll('[data-xray-peak]')) element.textContent = number.format(peaks[element.dataset.xrayPeak] ?? 0);
+}
+
+subscribe(deck.dataset.hub, {
+    message: {
+        fallback: deck.dataset.stats,
+        on(snapshot) {
+            render(document, snapshot);
+            for (const view of xray.values()) view.onWiki(snapshot);
+        },
+    },
+    room: {
+        fallback: deck.dataset.roomUrl,
+        on(snapshot) {
+            renderRoom(document, snapshot);
+            for (const view of xray.values()) view.onRoom(snapshot);
+            renderPeaks();
+        },
+    },
+});
 addEventListener('resize', fit);
 addEventListener('hashchange', () => {
     const target = (parseInt(location.hash.slice(1), 10) || 1) - 1;

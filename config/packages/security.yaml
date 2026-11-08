@@ -1,0 +1,23 @@
+security:
+    providers:
+        # the speaker, who holds the stage token
+        stage:
+            memory:
+                users:
+                    stage: { roles: [ROLE_STAGE] }
+
+    firewalls:
+        dev:
+            # Ensure dev tools and static assets are always allowed
+            pattern: ^/(_profiler(/|$)|(_wdt|assets|build)/)
+            security: false
+        # what changes the room or the server: the deck sends the stage token
+        # as a bearer token
+        stage:
+            pattern: ^/(stage|workers)/
+            stateless: true
+            provider: stage
+            access_token:
+                token_handler: App\Security\StageTokenHandler
+        main:
+            security: false

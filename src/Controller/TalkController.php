@@ -2,16 +2,16 @@
 
 namespace App\Controller;
 
+use App\Room\RoomWorker;
+use App\Talk\AdminApi;
 use App\Talk\Deck;
 use App\Wiki\Firehose;
 use App\Wiki\LiveStats;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
-use Symfony\Contracts\HttpClient\HttpClientInterface;
 
 /**
  * The talk, served by the app it is about.
@@ -21,6 +21,7 @@ final class TalkController extends AbstractController
 {
     public function __construct(
         private readonly LiveStats $stats,
+        private readonly AdminApi $admin,
     ) {
     }
 
@@ -30,7 +31,7 @@ final class TalkController extends AbstractController
         return $this->render('talk/deck.html.twig', [
             'slides' => $deck->slides(),
             'presenter' => $request->query->has('presenter'),
-            'topic' => Firehose::TOPIC,
+            'topics' => [Firehose::TOPIC, RoomWorker::SCREEN_TOPIC],
         ]);
     }
 
@@ -57,10 +58,8 @@ final class TalkController extends AbstractController
      * The threads of the process, by role, from the admin API of FrankenPHP.
      */
     #[Route('/threads', name: 'talk_threads', methods: ['GET'])]
-    public function threads(HttpClientInterface $httpClient, #[Autowire('%app.admin_url%')] string $adminUrl): JsonResponse
+    public function threads(): JsonResponse
     {
-        $threads = $httpClient->request('GET', $adminUrl.'/frankenphp/threads', ['timeout' => 2])->toArray()['ThreadDebugStates'] ?? [];
-
         return new JsonResponse(array_map(static fn (array $thread): array => [
             'role' => match (true) {
                 str_ends_with($thread['Name'], '/public/index.php') => 'symfony',
@@ -71,6 +70,37 @@ final class TalkController extends AbstractController
             'state' => $thread['State'],
             'requests' => $thread['RequestCount'],
             'memory' => $thread['MemoryUsage'],
-        ], $threads));
+        ], $this->admin->threads()));
+    }
+
+    /**
+     * What the x-ray of the process draws, sampled four times a second: the
+     * Symfony threads one by one, the background workers by name, as the
+     * admin API names threads by script and they share one.
+     */
+    #[Route('/xray', name: 'talk_xray', methods: ['GET'])]
+    public function xray(): JsonResponse
+    {
+        $threads = array_filter($this->admin->threads(), static fn (array $thread): bool => str_ends_with($thread['Name'], '/public/index.php'));
+        $metrics = $this->admin->metrics('frankenphp_busy_workers', 'frankenphp_worker_task_count');
+
+        $busy = [];
+        foreach ($metrics['frankenphp_busy_workers'] as $sample) {
+            $busy[$sample['labels']['worker'] ?? ''] = (int) $sample['value'];
+        }
+        $tasks = [];
+        foreach ($metrics['frankenphp_worker_task_count'] as $sample) {
+            $tasks[$sample['labels']['worker'] ?? ''][$sample['labels']['outcome'] ?? ''] = (int) $sample['value'];
+        }
+
+        return new JsonResponse([
+            'threads' => array_values(array_map(static fn (array $thread): array => [
+                'busy' => $thread['IsBusy'],
+                'state' => $thread['State'],
+                'requests' => $thread['RequestCount'],
+            ], $threads)),
+            'busy' => $busy,
+            'tasks' => $tasks,
+        ]);
     }
 }

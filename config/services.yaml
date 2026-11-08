@@ -13,6 +13,11 @@ parameters:
     app.user_agent: 'frankenphp-wikipedia-live-demo/1.0 (+https://frankenphp.dev)'
     # the admin API of FrankenPHP, for the restart button and the threads slide
     app.admin_url: '%env(FRANKENPHP_ADMIN_URL)%'
+    # the teams of the race, in the order of their buttons on the phones
+    app.room_teams:
+        - { name: Orange, color: '#ff8a3d' }
+        - { name: Blue, color: '#4cc9f0' }
+        - { name: Green, color: '#3ddc97' }
 
 services:
     # default configuration for services in *this* file

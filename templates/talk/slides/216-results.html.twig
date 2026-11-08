@@ -1,0 +1,13 @@
+{% block slide %}
+<h2>What you just did</h2>
+<div class="numbers">
+    <div><strong data-room="taps">0</strong><span>taps, each batch a request to PHP</span></div>
+    <div><strong data-room="peak-rate">0</strong><span>taps per second at the peak, from <b data-room="peak-phones">0</b> phones</span></div>
+    <div><strong data-xray-peak="requests">0</strong><span>requests per second at the peak, on 8 threads</span></div>
+</div>
+<p class="caption"><span data-room="winner"></span> <span data-room="restarts"></span> One thread counted it all: no Redis, no lock.</p>
+{% endblock %}
+
+{% block notes %}
+<p>Your numbers, live. Every tap went through a Symfony controller, then a task to one background worker that owns the scores. No Redis, no INCR, no lock: one thread, its memory, and a snapshot four times a second.</p>
+{% endblock %}

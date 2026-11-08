@@ -6,7 +6,7 @@ const app = document.getElementById('app');
 const drawer = document.getElementById('drawer');
 
 render(app, JSON.parse(app.dataset.snapshot));
-subscribe(app.dataset.hub, app.dataset.stats, (snapshot) => render(app, snapshot));
+subscribe(app.dataset.hub, { message: { on: (snapshot) => render(app, snapshot), fallback: app.dataset.stats } });
 
 function open(site, title) {
     drawer.hidden = false;

@@ -1,6 +1,6 @@
 // The live parts of the pages: the snapshots of the firehose worker, pushed
 // by the Mercure hub, rendered into the elements marked with data-live; the
-// analyses streamed by /analyze; and the restart button.
+// analyses streamed by /analyze; and the restart button, for the stage.
 
 export const number = new Intl.NumberFormat('en');
 export const decimal = new Intl.NumberFormat('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
@@ -123,19 +123,56 @@ export function render(root, snapshot) {
     }
 }
 
-// follows the hub, or polls the snapshot when the hub is out of reach
-export function subscribe(hubUrl, statsUrl, onSnapshot) {
+// follows the hub, or polls when it is out of reach: feeds maps the type of
+// the events to {on, fallback}, "message" for the untyped ones
+export function subscribe(hubUrl, feeds) {
     const source = new EventSource(hubUrl);
     let failures = 0;
-    source.onmessage = (event) => {
-        failures = 0;
-        onSnapshot(JSON.parse(event.data));
-    };
+    for (const [type, feed] of Object.entries(feeds)) {
+        source.addEventListener(type, (event) => {
+            failures = 0;
+            feed.on(JSON.parse(event.data));
+        });
+    }
     source.onerror = () => {
         if (++failures < 5) return;
         source.close();
-        setInterval(async () => onSnapshot(await (await fetch(statsUrl)).json()), 1000);
+        for (const feed of Object.values(feeds)) {
+            setInterval(async () => {
+                try {
+                    feed.on(await (await fetch(feed.fallback)).json());
+                } catch {
+                    // next second
+                }
+            }, 1000);
+        }
     };
+}
+
+// the stage token, given once as ?stage=<token> to a page of the deck
+const storage = (() => {
+    try {
+        return localStorage;
+    } catch {
+        return {};
+    }
+})();
+const query = new URLSearchParams(location.search);
+if (query.has('stage')) {
+    storage.stageToken = query.get('stage');
+    query.delete('stage');
+    history.replaceState(null, '', `${location.pathname}${query.size ? `?${query}` : ''}${location.hash}`);
+}
+
+// what changes the room or the server: refused without the stage token
+export async function cue(url, toast) {
+    const response = await fetch(url, { method: 'POST', headers: storage.stageToken ? { Authorization: `Bearer ${storage.stageToken}` } : {} });
+    if (response.ok || !toast) return response.ok;
+    toast.textContent = 401 === response.status ? 'This needs the stage token: open the deck once with ?stage=<token>' : `The server said ${response.status}`;
+    toast.hidden = false;
+    setTimeout(() => (toast.hidden = true), 5000);
+
+    return false;
 }
 
 function columns(values) {
@@ -220,10 +257,8 @@ export function stopAnalysis(panel) {
 
 // restarts the workers through the app, which calls the admin API
 export async function restart(url, toast) {
-    if (toast) {
-        toast.textContent = 'Restarting the workers: the page keeps the last snapshot until the new run publishes';
-        toast.hidden = false;
-        setTimeout(() => (toast.hidden = true), 5000);
-    }
-    await fetch(url, { method: 'POST' });
+    if (!await cue(url, toast) || !toast) return;
+    toast.textContent = 'Restarting the workers: the page keeps the last snapshot until the new run publishes';
+    toast.hidden = false;
+    setTimeout(() => (toast.hidden = true), 5000);
 }

@@ -3,7 +3,9 @@
 Every change on every Wikimedia wiki, about 30 a second, aggregated by a PHP
 background worker and pushed to the browser. Symfony serves the pages and
 streams Wikimedia's events into the worker, and a pool of background threads
-analyzes pages on demand. One FrankenPHP binary: no Redis, no queue, no Node.
+analyzes pages on demand. The audience of the talk races against Wikipedia
+from their phones, counted by another background worker. One FrankenPHP
+binary: no Redis, no queue, no Node.
 
 The app is also the deck of "The PHP runtime I want to see", SymfonyCon
 Warsaw 2026: the slides are served by the app they talk about, and the live
@@ -50,6 +52,39 @@ slide. The live widgets are elements with a `data-live` attribute, see
 [live.js](public/js/live.js), plus `data-probe` and `data-threads`, polled
 while their slide is on screen.
 
+The deck cues the room and the server: a step with `data-cue="race"` starts
+a race when the next key shows it, `data-cue="restart"` restarts the workers.
+Both take the stage token: set `STAGE_TOKEN` in `.env.local`, then open the
+deck once as `/talk?stage=<token>`; the browser keeps it, the presenter view
+and the dashboard's restart button too.
+
+### The race
+
+On "Your turn: out-edit Wikipedia", the room scans the QR code, opens `/play`
+and picks a team. The next key starts the race: 3 seconds of countdown, then
+60 of tapping, the room's taps per second against Wikimedia's changes per
+second. During the race, "Where your taps go" draws the process as it runs:
+requests lighting the Symfony threads up, tasks flying to the room worker, the
+pushes to the phones. To deploy live: set `POINTS_PER_TAP` to 2 in
+[Rules](src/Room/Rules.php), save, wait two seconds for opcache to see it,
+then press the next key. Every worker restarts, the phones stay connected,
+the race carries on, and every tap is now worth 2 points. "What you just did"
+gives the room its numbers. Set the rule back to 1 afterwards.
+
+The phones can't reach `localhost`: run the app where the room can reach it,
+and set `APP_PUBLIC_URL` to the URL printed under the QR code. On a server,
+the same binary and Caddyfile, with the site address set to its domain:
+Caddy gets the certificate. From the laptop, a tunnel works too, but every
+push to every phone then goes through its uplink. Keep the admin API on
+localhost either way.
+
+`php bin/console app:audience:simulate --phones=300` sends phones that aren't
+there: they say hello, and tap during races. To rehearse, to load the server,
+and as the fallback when the network of the room fails. On this laptop, 300 of
+them make about 1,200 requests and 1,800 taps per second, at about 50 ms, and
+a restart in the middle of a race fails none of them: the requests wait for
+the new run.
+
 ### Before the talk
 
 - `php bin/console app:firehose:record --seconds=600` records the stream. With
@@ -84,14 +119,16 @@ while their slide is on screen.
 
 ## How it works
 
-The [Caddyfile](Caddyfile) declares three workers in one `php_server`:
+The [Caddyfile](Caddyfile) declares four workers in one `php_server`:
 
 - `public/index.php`, Symfony in worker mode, 8 threads;
 - `firehose`, a background worker publishing the `wiki` vars;
 - `analyzer`, a background worker of 4 threads receiving the `wiki.analyze`
-  tasks.
+  tasks;
+- `room`, a background worker publishing the `room` vars and receiving the
+  `room.play` and `room.stage` tasks.
 
-Both background workers run [bin/worker.php](bin/worker.php): it boots the
+The background workers run [bin/worker.php](bin/worker.php): it boots the
 Symfony kernel and hands over to the service tagged with the name of the
 worker, `#[AsTaggedItem('firehose')]`, through
 [BackgroundWorkers](src/Worker/BackgroundWorkers.php). They share the
@@ -124,21 +161,38 @@ and page view APIs with Symfony's HttpClient, reporting each step with
 `update()`; when the browser goes away, `update()` returns false and the
 analysis stops.
 
+[PlayController](src/Controller/PlayController.php) serves `/play` and takes
+the taps of the phones, a batch every quarter of a second, a hello every 5
+seconds otherwise. [RoomTasks](src/Room/RoomTasks.php) sends each batch to the
+room worker as a task: requests can't write the room, they ask its owner.
+[RoomWorker](src/Room/RoomWorker.php) waits on its handle until the next
+quarter of a second, counts the taps in [Room](src/Room/Room.php), and
+publishes the room with `setVars()` and to the hub, a small payload for the
+phones and the whole of it for the deck. One thread owns the scores: no lock,
+no Redis. When it starts after a restart, it reads its own last snapshot with
+`frankenphp_get_vars()` and resumes from there; its first run can't, nothing
+was published yet. [StageController](src/Controller/StageController.php)
+sends the cues of the deck the same way.
+
 [TalkController](src/Controller/TalkController.php) serves the deck, built by
 [Deck](src/Talk/Deck.php), plus what the live slides poll: `/talk/probe` times
 a read of the snapshot, `/talk/threads` relays the threads of the process from
-the admin API. [WorkersController](src/Controller/WorkersController.php) calls
-the admin API for the restart button, without waiting: the restart waits for
-every thread, the one running that request included.
+the admin API, and `/talk/xray` samples the Symfony threads and the busy
+workers for [the x-ray](public/js/xray.js), as the admin API names threads by
+script and the background workers share one.
+[WorkersController](src/Controller/WorkersController.php) calls the admin API
+for the restart button, without waiting: the restart waits for every thread,
+the one running that request included.
 
 ## Notes
 
-- No persistence, server-rendered pages plus one JSON endpoint, no
-  authentication: the restart button is for a local demo only.
+- No persistence, and no authentication but the stage token, which the
+  restart button and the cues of the deck take: the app faces a room full of
+  developers.
 - The admin API is expected on `localhost:2019`: set `FRANKENPHP_ADMIN_URL`
   when the Caddyfile says otherwise.
 - `php vendor/bin/phpunit` runs the tests: the aggregates, the recording, the
   analyzer and its archive, the services of the background workers, the code
-  shown on the slides, the rendering of every slide, and the validation of
-  `/analyze`, which only accepts Wikimedia wikis since the analyzer calls their
-  API.
+  shown on the slides, the rendering of every slide, the race, the stage
+  token, and the validation of `/analyze`, which only accepts Wikimedia wikis
+  since the analyzer calls their API, and of the taps.

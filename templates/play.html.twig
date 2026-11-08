@@ -1,0 +1,63 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Out-edit Wikipedia{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('play.css') }}">
+{% endblock %}
+
+{% block javascripts %}
+    <script type="module" src="{{ asset('js/play.js') }}"></script>
+{% endblock %}
+
+{% block body %}
+<main id="play"
+      data-room="{{ room|json_encode }}"
+      data-hub="/.well-known/mercure?match={{ topic|url_encode }}"
+      data-fallback="{{ path('room') }}"
+      data-taps="{{ path('play_taps') }}">
+
+    <header>
+        <h1>Out-edit Wikipedia</h1>
+        <p class="meta"><strong data-play="phones">{{ room.phones }}</strong> <span data-play="phones-word">{{ 1 == room.phones ? 'phone' : 'phones' }}</span> in the room</p>
+    </header>
+
+    <section data-screen="teams">
+        <p class="lead">Pick your team</p>
+        <div class="teams">
+            {% for team in room.teams %}
+                <button type="button" data-team="{{ loop.index0 }}" style="--team: {{ team.color }}">{{ team.name }}</button>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section data-screen="lobby" hidden>
+        <p class="lead">You're on team <strong data-play="team"></strong></p>
+        <p>Keep this page open and watch the screen: the race starts soon.</p>
+        <button type="button" class="link" data-action="change-team">Change team</button>
+    </section>
+
+    <section data-screen="countdown" hidden>
+        <p class="countdown" data-play="countdown">3</p>
+    </section>
+
+    <section data-screen="race" hidden>
+        <button type="button" class="tap" data-action="tap">Tap!</button>
+        <p class="rules" data-play="rules" hidden>New rules: every tap is worth <strong data-play="points"></strong> points</p>
+        <div class="stats">
+            <div><strong data-play="mine">0</strong><span>your taps</span></div>
+            <div><strong data-play="score">0</strong><span>team points</span></div>
+            <div><strong data-play="left">0</strong><span>seconds left</span></div>
+        </div>
+    </section>
+
+    <section data-screen="over" hidden>
+        <p class="lead" data-play="winner"></p>
+        <ol class="podium" data-play="podium"></ol>
+        <p>You tapped <strong data-play="mine">0</strong> times.</p>
+    </section>
+
+    <footer>Each batch of taps is a request to PHP, counted by a background worker. No Redis.</footer>
+</main>
+{% endblock %}

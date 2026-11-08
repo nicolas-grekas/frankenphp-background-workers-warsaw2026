@@ -25,12 +25,15 @@
 {% block body %}
 <script>document.body.classList.add('{{ presenter ? 'presenter' : 'talk' }}')</script>
 <div id="deck"
-     data-hub="/.well-known/mercure?match={{ topic|url_encode }}"
+     data-hub="/.well-known/mercure?{{ topics|map(topic => 'match=' ~ topic|url_encode)|join('&') }}"
      data-stats="{{ path('stats') }}"
+     data-room-url="{{ path('room') }}"
      data-analyze="{{ path('analyze') }}"
      data-restart="{{ path('workers_restart') }}"
+     data-stage="{{ {race: path('stage', {action: 'race'}), lobby: path('stage', {action: 'lobby'})}|json_encode }}"
      data-probe="{{ path('talk_probe') }}"
-     data-threads="{{ path('talk_threads') }}">
+     data-threads="{{ path('talk_threads') }}"
+     data-xray="{{ path('talk_xray') }}">
     {% if presenter %}
         <div class="presenter-grid">
             <div class="now"><span class="label">Now</span>{{ _self.stage(slides) }}</div>
@@ -44,6 +47,7 @@
                 <div class="speaker-notes"></div>
             </div>
         </div>
+        <div id="toast" class="toast" hidden></div>
     {% else %}
         <div class="viewport">
             {{ _self.stage(slides) }}
