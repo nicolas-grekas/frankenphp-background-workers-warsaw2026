@@ -13,5 +13,8 @@ return static function (array $context): Closure {
     $kernel->boot();
     $workers = $kernel->getContainer()->get(BackgroundWorkers::class);
 
-    return static fn () => $workers->run($context['FRANKENPHP_WORKER_BACKGROUND'], new FrankenPHP\WorkerHandle());
+    return static function () use ($workers): void {
+        $handle = new FrankenPHP\WorkerHandle();
+        $workers->run($handle->getName(), $handle);
+    };
 };

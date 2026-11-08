@@ -63,7 +63,7 @@ final class TalkController extends AbstractController
         return new JsonResponse(array_map(static fn (array $thread): array => [
             'role' => match (true) {
                 str_ends_with($thread['Name'], '/public/index.php') => 'symfony',
-                str_ends_with($thread['Name'], '/bin/worker.php') => 'background',
+                str_starts_with($thread['Name'], 'Background Worker PHP Thread') => 'background',
                 default => 'regular',
             },
             'busy' => $thread['IsBusy'],
@@ -75,8 +75,8 @@ final class TalkController extends AbstractController
 
     /**
      * What the x-ray of the process draws, sampled four times a second: the
-     * Symfony threads one by one, the background workers by name, as the
-     * admin API names threads by script and they share one.
+     * Symfony threads one by one, the background workers by name, from their
+     * metrics.
      */
     #[Route('/xray', name: 'talk_xray', methods: ['GET'])]
     public function xray(): JsonResponse
