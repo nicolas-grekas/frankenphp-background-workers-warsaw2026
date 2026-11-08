@@ -1,0 +1,15 @@
+{% block slide %}
+<h2>How would you build this today?</h2>
+<ul class="points">
+    <li class="step">Keep Wikimedia's stream open, day and night</li>
+    <li class="step">Aggregate 30 to 40 changes a second</li>
+    <li class="step">Serve the aggregates to every request</li>
+    <li class="step">Push them to every browser, four times a second</li>
+    <li class="step">Analyze a page off the request, and stream the progress</li>
+</ul>
+{% endblock %}
+
+{% block notes %}
+<p>So, how would you build this with the PHP you run today? Take a few seconds.</p>
+<p>Hands up: who'd reach for Redis? A queue, and consumers under supervisor? A Mercure hub, or a websocket server?</p>
+{% endblock %}

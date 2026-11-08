@@ -183,8 +183,10 @@ export function analyze(panel, analyzeUrl, site, title) {
         link.textContent = site;
         link.href = `https://${site}/wiki/${encodeURIComponent(title.replaceAll(' ', '_'))}`;
     }
+    // the intro of the talk doesn't tell yet where the analysis runs
+    const quiet = panel.closest('[data-intro]');
     part('bar').style.width = '2%';
-    part('step').textContent = 'Sending the task to the analyzer pool…';
+    part('step').textContent = quiet ? 'Analyzing…' : 'Sending the task to the analyzer pool…';
     part('report').replaceChildren();
 
     const source = panel.analysis = new EventSource(`${analyzeUrl}?${new URLSearchParams({ domain: site, title })}`);
@@ -192,12 +194,12 @@ export function analyze(panel, analyzeUrl, site, title) {
     source.addEventListener('progress', (event) => {
         const update = JSON.parse(event.data);
         part('bar').style.width = `${update.progress}%`;
-        part('step').textContent = `${update.step}, on analyzer thread ${update.thread}`;
+        part('step').textContent = quiet ? update.step : `${update.step}, on analyzer thread ${update.thread}`;
     });
     source.addEventListener('report', (event) => {
         const { report } = JSON.parse(event.data);
         part('bar').style.width = '100%';
-        part('step').textContent = `Done in ${Math.round(performance.now() - started)} ms by analyzer thread ${report.thread}${report.archived ? ', from the archive: the network is down' : ''}`;
+        part('step').textContent = `Done in ${Math.round(performance.now() - started)} ms${quiet ? '' : ` by analyzer thread ${report.thread}`}${report.archived ? ', from the archive: the network is down' : ''}`;
         part('report').replaceChildren(renderReport(report));
     });
     source.addEventListener('failure', (event) => {

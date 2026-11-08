@@ -5,7 +5,7 @@
 {% endblock %}
 
 {% block body %}
-<main id="app"
+<main id="app"{{ intro ? ' data-intro' }}
       data-snapshot="{{ snapshot|json_encode }}"
       data-hub="/.well-known/mercure?match={{ topic|url_encode }}"
       data-stats="{{ path('stats') }}"
@@ -15,13 +15,15 @@
     <header class="top">
         <div>
             <h1>Wikipedia, live</h1>
-            <p class="lede">Every change on every Wikimedia wiki, aggregated by a PHP background worker and pushed to this page.</p>
+            <p class="lede">Every change on every Wikimedia wiki, aggregated {{ intro ? 'and pushed to this page, live.' : 'by a PHP background worker and pushed to this page.' }}</p>
         </div>
         <div class="status">
             <span data-live="status" class="pill {{ snapshot.connected ? 'on' : 'off' }}">{{ snapshot.connected ? 'live' : 'connecting' }}</span>
-            <span class="meta">worker run <code data-live="run">{{ snapshot.run }}</code></span>
-            <span class="meta">first paint read the snapshot in <strong>{{ read_in|number_format(1) }} µs</strong></span>
-            <button id="restart" type="button">Restart workers</button>
+            {% if not intro %}
+                <span class="meta">worker run <code data-live="run">{{ snapshot.run }}</code></span>
+                <span class="meta">first paint read the snapshot in <strong>{{ read_in|number_format(1) }} µs</strong></span>
+                <button id="restart" type="button">Restart workers</button>
+            {% endif %}
         </div>
     </header>
 
@@ -33,9 +35,9 @@
             <p class="note">last 60 seconds</p>
         </article>
         <article class="tile">
-            <h2>Changes this run</h2>
+            <h2>{{ intro ? 'Changes counted' : 'Changes this run' }}</h2>
             <div class="big" data-live="total">{{ snapshot.total|number_format }}</div>
-            <p class="note">since the worker started, <span data-live="uptime"></span></p>
+            <p class="note">since {{ intro ? 'the stream was opened' : 'the worker started' }}, <span data-live="uptime"></span></p>
         </article>
         <article class="tile">
             <h2>Humans and bots</h2>
@@ -69,7 +71,8 @@
         </article>
     </section>
 
-    <footer class="how">
+    {% if not intro %}
+    <footer class="how" id="how">
         <div>
             <h3>One worker, the whole firehose</h3>
             <p>A background worker keeps Wikimedia's event stream open with Symfony's HttpClient, and aggregates every change in its own memory.</p>
@@ -87,6 +90,7 @@
             <p>One FrankenPHP binary. Metrics on <a href="http://localhost:2019/metrics">:2019/metrics</a>, the talk on <a href="{{ path('talk') }}">/talk</a>.</p>
         </div>
     </footer>
+    {% endif %}
 
     <aside id="drawer" class="drawer" hidden>
         <button type="button" class="close" aria-label="Close">×</button>

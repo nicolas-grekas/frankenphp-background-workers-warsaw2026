@@ -23,7 +23,7 @@ drawer.querySelector('.close').addEventListener('click', () => {
     drawer.hidden = true;
 });
 
-document.getElementById('restart').addEventListener('click', () => restart(app.dataset.restart, document.getElementById('toast')));
+document.getElementById('restart')?.addEventListener('click', () => restart(app.dataset.restart, document.getElementById('toast')));
 
 // #analyze/<site>/<title> opens an analysis right away, for links and demos
 const [, site, ...title] = decodeURIComponent(location.hash).split('/');

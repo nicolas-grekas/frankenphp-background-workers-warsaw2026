@@ -1,0 +1,12 @@
+{% block layout %}screen{% endblock %}
+
+{% block slide %}
+<p class="placeholder">The dashboard, live</p>
+<iframe data-src="{{ path('dashboard', {intro: 1}) }}" title="Wikipedia, live"></iframe>
+{% endblock %}
+
+{% block notes %}
+<p>Before any theory, an app. Every change made to any Wikimedia wiki, right now: Wikipedia in every language, Wikidata, Commons. That's what the counter of the first slide was counting.</p>
+<p>Changes per second, humans and bots, the busiest wikis, what people edit on Wikipedia, the biggest changes. It all updates as it happens.</p>
+<p>Click a page: the app fetches its history and its audience, and the progress streams back while it works.</p>
+{% endblock %}

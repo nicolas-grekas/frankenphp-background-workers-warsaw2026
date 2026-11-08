@@ -95,6 +95,9 @@ button:hover { filter: brightness(1.1); }
 .how { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-top: 32px; color: var(--muted); font-size: 14px; }
 .how p { margin: 0; }
 .how h3 { color: var(--text); }
+/* /#how, the end of the talk: the footer is the point, from the back of the room */
+.how:target { font-size: 24px; gap: 40px; margin-top: 48px; }
+.how:target h3 { font-size: 30px; }
 
 .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 100vw); background: #0f131d; border-left: 1px solid var(--line); padding: 24px 20px; overflow-y: auto; box-shadow: -20px 0 60px rgba(0, 0, 0, 0.5); z-index: 10; }
 .drawer h2 { text-transform: none; letter-spacing: -0.01em; font-size: 22px; color: var(--text); margin-right: 32px; }

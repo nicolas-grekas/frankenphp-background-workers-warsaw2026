@@ -69,7 +69,7 @@ channel.onmessage = ({ data }) => {
     if ('blackout' in data) document.body.classList.toggle('blackout', data.blackout);
 };
 
-document.addEventListener('keydown', (event) => {
+function onKey(event) {
     if (event.target.closest?.('input, textarea') || event.metaKey || event.ctrlKey || event.altKey) return;
     switch (event.key) {
         case 'ArrowRight': case 'ArrowDown': case 'PageDown': case ' ': case 'Enter': case 'n':
@@ -102,7 +102,15 @@ document.addEventListener('keydown', (event) => {
             return;
     }
     event.preventDefault();
-});
+}
+
+document.addEventListener('keydown', onKey);
+
+// the pages of the app shown full screen: the keys keep driving the deck
+// after a click in them
+for (const frame of main.querySelectorAll('iframe[data-src]')) {
+    frame.addEventListener('load', () => frame.contentWindow.addEventListener('keydown', onKey));
+}
 
 // the widgets that poll while their slide is on screen
 const pollers = new Map();
@@ -120,6 +128,11 @@ function poll(element, url, renderData) {
 }
 
 function enter(slide) {
+    // loaded while on screen only, and never in the presenter view: each
+    // page holds an event stream, and browsers allow 6 connections per host
+    if (!presenter) {
+        for (const frame of slide.querySelectorAll('iframe[data-src]')) frame.src = frame.dataset.src;
+    }
     for (const element of slide.querySelectorAll('[data-probe]')) {
         poll(element, deck.dataset.probe, (data) => {
             for (const field of element.querySelectorAll('[data-field]')) {
@@ -151,6 +164,7 @@ function leave(slide) {
         }
     }
     for (const panel of slide.querySelectorAll('[data-analysis-panel]')) stopAnalysis(panel);
+    for (const frame of slide.querySelectorAll('iframe[data-src]')) frame.src = 'about:blank';
 }
 
 // a click on a page analyzes it in the panel of the slide, when it has one

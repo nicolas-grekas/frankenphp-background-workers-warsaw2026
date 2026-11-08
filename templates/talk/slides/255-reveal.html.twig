@@ -1,0 +1,11 @@
+{% block layout %}screen{% endblock %}
+
+{% block slide %}
+<p class="placeholder">The dashboard, and how it's built</p>
+<iframe data-src="{{ path('dashboard') }}#how" title="Wikipedia, live"></iframe>
+{% endblock %}
+
+{% block notes %}
+<p>Back to the dashboard of the start, with the part I hid: how it's built.</p>
+<p>One worker for the whole firehose, vars read from memory, tasks streamed back. No Redis, no queue, no Node: one binary, the one serving these slides.</p>
+{% endblock %}

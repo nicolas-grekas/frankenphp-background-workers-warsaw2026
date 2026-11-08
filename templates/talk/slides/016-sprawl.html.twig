@@ -1,0 +1,24 @@
+{% block slide %}
+<h2>Something like this?</h2>
+<div class="sprawl">
+    <svg aria-hidden="true">
+        <line x1="50%" y1="50%" x2="18%" y2="18%"/>
+        <line x1="50%" y1="50%" x2="80%" y2="18%"/>
+        <line x1="50%" y1="50%" x2="18%" y2="82%"/>
+        <line x1="50%" y1="50%" x2="80%" y2="82%"/>
+        <line x1="50%" y1="50%" x2="50%" y2="8%"/>
+    </svg>
+    <div class="node core" style="left: 50%; top: 50%">php-fpm</div>
+    <div class="node" style="left: 50%; top: 8%">nginx</div>
+    <div class="node step" style="left: 18%; top: 18%"><small>watch the stream</small>supervisord + a consumer</div>
+    <div class="node step" style="left: 80%; top: 18%"><small>remember the aggregates</small>Redis, and a TTL</div>
+    <div class="node step" style="left: 18%; top: 82%"><small>push to browsers</small>a Mercure hub, or Node</div>
+    <div class="node step" style="left: 80%; top: 82%"><small>wait for analyses</small>a queue + messenger:consume</div>
+</div>
+<p class="caption step">One dashboard. <strong>Five moving parts.</strong></p>
+{% endblock %}
+
+{% block notes %}
+<p>Something like this, probably. A consumer under supervisor keeps the stream open. Redis holds the aggregates, with a TTL. A Mercure hub or a Node server pushes them. A queue and more consumers run the analyses, and their progress goes through Redis again.</p>
+<p>Each one has its own configuration, its own deployment, its own monitoring, and its own way to fail at 3am.</p>
+{% endblock %}

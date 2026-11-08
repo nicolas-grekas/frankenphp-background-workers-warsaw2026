@@ -40,7 +40,9 @@ Each slide is a template in [templates/talk/slides](templates/talk/slides),
 in the order of the file names, numbered by tens so that a new one fits in
 between. A slide has a `slide` block, a `notes` block for the presenter view,
 and an optional `layout` block: `title`, `statement`, `listing` for long code,
-`live`, or the default. Elements with the `step` class appear one press at a
+`live`, `screen` for a page of the app loaded in full screen while its slide
+is on screen, or the default. The talk opens on `/?intro`, the dashboard
+without the parts that tell how it's built. Elements with the `step` class appear one press at a
 time. `snippet('src/Wiki/Firehose.php', 'run', '10-16')` shows the code of the
 app itself, by method, line range or `@needle` for the block around a line,
 with marked lines; `{% apply highlight('php') %}` formats code written on the

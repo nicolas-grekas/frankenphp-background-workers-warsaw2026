@@ -65,6 +65,9 @@ body.talk { margin: 0; overflow: hidden; background: #05070b; }
 .code .attr { color: #f78fb3; }
 
 .slide.listing { padding-top: 64px; padding-bottom: 64px; }
+.slide.screen { padding: 0; }
+.slide.screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.slide.screen .placeholder { margin: auto; color: var(--muted); }
 .slide.listing h2 { margin-bottom: 28px; }
 .slide.listing .code { font-size: 26px; }
 .slide .caption { margin: auto 0 0; padding-top: 28px; font-size: 30px; color: var(--muted); }
@@ -73,6 +76,9 @@ body.talk { margin: 0; overflow: hidden; background: #05070b; }
 /* the workarounds around PHP */
 .sprawl { position: relative; flex: 1; }
 .sprawl .node { position: absolute; transform: translate(-50%, -50%); background: var(--card); border: 2px solid var(--line); border-radius: 18px; padding: 20px 28px; font-size: 32px; max-width: 440px; text-align: center; }
+/* the builds of the nodes keep them centered on their point */
+.sprawl .node.step { transform: translate(-50%, -50%) translateY(10px); }
+.sprawl .node.step.shown { transform: translate(-50%, -50%); }
 .sprawl .node small { display: block; font-size: 22px; color: var(--accent); text-transform: uppercase; letter-spacing: 0.1em; }
 .sprawl .core { border-color: var(--accent); font-weight: 700; }
 .sprawl svg { position: absolute; inset: 0; width: 100%; height: 100%; }
