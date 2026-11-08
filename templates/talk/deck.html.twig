@@ -1,6 +1,6 @@
 {% extends 'base.html.twig' %}
 
-{% block title %}The PHP runtime I want to see{% endblock %}
+{% block title %}{{ title }}{% endblock %}
 
 {% block stylesheets %}
     {{ parent() }}
@@ -25,12 +25,14 @@
 {% block body %}
 <script>document.body.classList.add('{{ presenter ? 'presenter' : 'talk' }}')</script>
 <div id="deck"
+     data-name="{{ name }}"
+     data-minutes="{{ minutes }}"
      data-hub="/.well-known/mercure?{{ topics|map(topic => 'match=' ~ topic|url_encode)|join('&') }}"
      data-stats="{{ path('stats') }}"
      data-room-url="{{ path('room') }}"
      data-analyze="{{ path('analyze') }}"
      data-restart="{{ path('workers_restart') }}"
-     data-stage="{{ ['race', 'lobby', 'poll', 'lights']|reduce((urls, action) => urls|merge({(action): path('stage', {action: action})}), {})|json_encode }}"
+     data-stage="{{ ['race', 'lobby', 'lights']|reduce((urls, action) => urls|merge({(action): path('stage', {action: action})}), {})|json_encode }}"
      data-probe="{{ path('talk_probe') }}"
      data-threads="{{ path('talk_threads') }}"
      data-xray="{{ path('talk_xray') }}">

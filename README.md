@@ -3,9 +3,9 @@
 Every change on every Wikimedia wiki, about 30 a second, aggregated by a PHP
 background worker and pushed to the browser. Symfony serves the pages and
 streams Wikimedia's events into the worker, and a pool of background threads
-analyzes pages on demand. The audience of the talk races against Wikipedia
-from their phones, counted by another background worker. One FrankenPHP
-binary: no Redis, no queue, no Node.
+analyzes pages on demand. The audience plays from their phones, counted by
+another background worker: how much Wikipedia can a room make in a minute?
+One FrankenPHP binary: no Redis, no queue, no Node.
 
 The app is also the deck of "The PHP runtime I want to see", SymfonyCon
 Warsaw 2026: the slides are served by the app they talk about, and the live
@@ -20,7 +20,7 @@ cd ~/Code/frankenphp-wikipedia-live
 ```
 
 Then open http://localhost:8080 for the dashboard, http://localhost:8080/talk
-for the deck.
+for the deck, http://localhost:8080/warmup for the warmup of the opening.
 
 ## The deck
 
@@ -39,7 +39,8 @@ each other.
 | `r` | reset that clock to 0:00 |
 
 Each slide is a template in [templates/talk/slides](templates/talk/slides),
-in the order of the file names, numbered by tens so that a new one fits in
+or [templates/warmup/slides](templates/warmup/slides) for the warmup, in the
+order of the file names, numbered by tens so that a new one fits in
 between. A slide has a `slide` block, a `notes` block for the presenter view,
 and an optional `layout` block: `title`, `statement`, `listing` for long code,
 `live`, `screen` for a page of the app loaded in full screen while its slide
@@ -52,36 +53,41 @@ slide. The live widgets are elements with a `data-live` attribute, see
 [live.js](public/js/live.js), plus `data-probe` and `data-threads`, polled
 while their slide is on screen.
 
-The deck cues the room and the server: a step with `data-cue` opens the poll,
-starts a race, lights the phones up or sends them back to the lobby when the
-next key shows it, and `data-cue="restart"` restarts the workers.
-Both take the stage token: set `STAGE_TOKEN` in `.env.local`, then open the
-deck once as `/talk?stage=<token>`; the browser keeps it, the presenter view
-and the dashboard's restart button too.
+The deck cues the room: a step with `data-cue` starts a race, lights the
+phones up or sends them back to the lobby when the next key shows it. The
+cues take the stage token, as the restart buttons do: set `STAGE_TOKEN` in
+`.env.local`, then open the deck once as `/talk?stage=<token>`; the browser
+keeps it, for the presenter view, the warmup and the dashboard too.
 
 ### The room
 
-The room joins on "How would you build this today?": the QR code opens
-`/play`, and the first press opens the poll on the phones. "Something like
-this?" shows the answers on the parts they picked, and its last press closes
-the poll. The answers are in [services.yaml](config/services.yaml), in the
-order of the parts of that slide.
+The room plays from `/play`, behind the QR code of the slides: one minute to
+make as much Wikipedia as it can, the whole room together. Each tap counts as
+a change, and Wikimedia's wikis make about 40 a second, so a tap is worth
+25 ms of Wikipedia: the screen shows the room's Wikipedia time racing toward
+an hour. The best race is the record, kept in the share directory too, so that
+a restart of the server keeps it.
 
-On "Your turn: out-edit Wikipedia", the phones pick a team. The next key starts the race: 3 seconds of countdown, then
-60 of tapping, the room's taps per second against Wikimedia's changes per
-second. During the race, "Where your taps go" draws the process as it runs:
-requests lighting the Symfony threads up, tasks flying to the room worker, the
-pushes to the phones. To deploy live: set `POINTS_PER_TAP` to 2 in
-[Rules](src/Room/Rules.php), save, wait two seconds for opcache to see it,
-then press the next key. Every worker restarts, the phones stay connected,
-the race carries on, and every tap is now worth 2 points. "What you just did"
-gives the room its numbers. Set the rule back to 1 afterwards.
+`/warmup` is the deck of the opening, 7 minutes on stage: the phones join and
+light up with the changes of Wikipedia, the room races, then the app is
+described and the question asked, without the answer. The talk answers it:
+"How would you build this today?" says "At the opening, I asked you" once the
+room has a record, and "Your turn" is the rematch, with the record to beat.
+During that race, "Where your taps go" draws the process as it runs: requests
+lighting the Symfony threads up, tasks flying to the room worker, the pushes
+to the phones. "What you just did" gives the room its numbers.
 
-On the last slide, the next press lights the phones up: lights down, phones
-up, and each phone fades in now and then with a share of the changes of
-Wikipedia, blue for humans, purple for bots. The room worker reads them from
-the vars of the firehose. The fades are gentle, never more than one in 2
-seconds per phone.
+Before the opening, forget the races of the rehearsals:
+
+```console
+curl -X POST -H "Authorization: Bearer $STAGE_TOKEN" https://<host>/stage/reset
+```
+
+On the first slide of the warmup and the last one of the talk, the next press
+lights the phones up: lights down, phones up, and each phone fades in now and
+then with a share of the changes of Wikipedia, blue for humans, purple for
+bots. The room worker reads them from the vars of the firehose. The fades are
+gentle, never more than one in 2 seconds per phone.
 
 The phones can't reach `localhost`: run the app where the room can reach it,
 and set `APP_PUBLIC_URL` to the URL printed under the QR code. On a server,
@@ -93,9 +99,9 @@ localhost either way.
 `php bin/console app:audience:simulate --phones=300` sends phones that aren't
 there: they say hello, and tap during races. To rehearse, to load the server,
 and as the fallback when the network of the room fails. On this laptop, 300 of
-them make about 1,200 requests and 1,800 taps per second, at about 50 ms, and
-a restart in the middle of a race fails none of them: the requests wait for
-the new run.
+them make about 1,100 requests a second at about 45 ms, up to 1,600 requests
+and 2,000 taps a second at the peak, and a restart in the middle of a race
+fails none of them: the requests wait for the new run.
 
 ### Before the talk
 
@@ -174,21 +180,22 @@ and page view APIs with Symfony's HttpClient, reporting each step with
 analysis stops.
 
 [PlayController](src/Controller/PlayController.php) serves `/play` and takes
-the answers and the taps of the phones, a batch every quarter of a second, a
-hello every 5 seconds otherwise. [RoomTasks](src/Room/RoomTasks.php) sends each batch to the
+the taps of the phones, a batch every quarter of a second, a hello every 5
+seconds otherwise. [RoomTasks](src/Room/RoomTasks.php) sends each batch to the
 room worker as a task: requests can't write the room, they ask its owner.
 [RoomWorker](src/Room/RoomWorker.php) waits on its handle until the next
 quarter of a second, counts the taps in [Room](src/Room/Room.php), and
 publishes the room with `setVars()` and to the hub, a small payload for the
-phones and the whole of it for the deck. One thread owns the scores: no lock,
+phones and the whole of it for the deck. One thread owns the count: no lock,
 no Redis. When it starts after a restart, it reads its own last snapshot with
 `frankenphp_get_vars()` and resumes from there; its first run can't, nothing
-was published yet, and a snapshot of an older version of the code that
-remembered less starts it over. [StageController](src/Controller/StageController.php)
+was published yet, so it starts from the record on disk,
+[RecordStore](src/Room/RecordStore.php), and a snapshot of an older version
+of the code that remembered less resumes in the lobby. [StageController](src/Controller/StageController.php)
 sends the cues of the deck the same way.
 
-[TalkController](src/Controller/TalkController.php) serves the deck, built by
-[Deck](src/Talk/Deck.php), plus what the live slides poll: `/talk/probe` times
+[TalkController](src/Controller/TalkController.php) serves the talk and the
+warmup, built by [Deck](src/Talk/Deck.php), plus what the live slides poll: `/talk/probe` times
 a read of the snapshot, `/talk/threads` relays the threads of the process from
 the admin API, and `/talk/xray` samples the Symfony threads and the busy
 workers for [the x-ray](public/js/xray.js), as the admin API names threads by
@@ -199,13 +206,13 @@ the one running that request included.
 
 ## Notes
 
-- No persistence, and no authentication but the stage token, which the
-  restart button and the cues of the deck take: the app faces a room full of
-  developers.
+- No persistence but the record of the room, and no authentication but the
+  stage token, which the restart buttons and the cues of the deck take: the
+  app faces a room full of developers.
 - The admin API is expected on `localhost:2019`: set `FRANKENPHP_ADMIN_URL`
   when the Caddyfile says otherwise.
 - `php vendor/bin/phpunit` runs the tests: the aggregates, the recording, the
   analyzer and its archive, the services of the background workers, the code
-  shown on the slides, the rendering of every slide, the race, the stage
-  token, and the validation of `/analyze`, which only accepts Wikimedia wikis
+  shown on the slides, the rendering of every slide, the warmup keeping the
+  answer for the talk, the race and its record, the stage token, and the validation of `/analyze`, which only accepts Wikimedia wikis
   since the analyzer calls their API, and of the taps.

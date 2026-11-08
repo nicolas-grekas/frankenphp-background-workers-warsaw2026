@@ -1,8 +1,8 @@
-// The deck: one section per slide, the next key reveals the steps of a slide
-// then moves on. "s" opens the presenter view, synced through a
-// BroadcastChannel; "f" toggles fullscreen, "b" blacks the screen out. In
-// the presenter view, "t" or a click on the clock pauses and resumes it, "r"
-// resets it. A step with data-cue cues the room or the server when the next
+// The deck, the talk's or the warmup's: one section per slide, the next key
+// reveals the steps of a slide then moves on. "s" opens the presenter view,
+// synced through a BroadcastChannel; "f" toggles fullscreen, "b" blacks the
+// screen out. In the presenter view, "t" or a click on the clock pauses and
+// resumes it, "r" resets it. A step with data-cue cues the room when the next
 // key shows it, from the window that got the key.
 import { analyze, cue, number, render, restart, stopAnalysis, subscribe } from './live.js';
 import { renderRoom } from './room.js';
@@ -14,7 +14,7 @@ const stages = [...document.querySelectorAll('.stage')];
 const slides = (stage) => [...stage.querySelectorAll(':scope > .slide')];
 const main = stages[0];
 const count = slides(main).length;
-const channel = new BroadcastChannel('frankenphp-talk');
+const channel = new BroadcastChannel(`frankenphp-${deck.dataset.name}`);
 
 let index = 0;
 let step = 0;
@@ -70,11 +70,8 @@ function next() {
 }
 
 function stage(element) {
-    const toast = document.getElementById('toast');
-    if ('restart' === element.dataset.cue) {
-        restart(deck.dataset.restart, toast);
-    } else if (element.dataset.cue) {
-        cue(`${JSON.parse(deck.dataset.stage)[element.dataset.cue]}?seconds=${element.dataset.seconds || 60}`, toast);
+    if (element.dataset.cue) {
+        cue(`${JSON.parse(deck.dataset.stage)[element.dataset.cue]}?seconds=${element.dataset.seconds || 60}`, document.getElementById('toast'));
     }
 }
 
@@ -108,7 +105,7 @@ function onKey(event) {
             break;
         }
         case 's':
-            window.open(`${location.pathname}?presenter${location.hash}`, 'frankenphp-talk-presenter', 'width=1400,height=850');
+            window.open(`${location.pathname}?presenter${location.hash}`, `frankenphp-${deck.dataset.name}-presenter`, 'width=1400,height=850');
             break;
         case 't':
             toggleClock();
@@ -209,8 +206,8 @@ deck.addEventListener('click', (event) => {
 });
 
 // the clock of the presenter view: it runs from the moment the window opens,
-// minus the time it spent paused
-const target = 40 * 60;
+// minus the time it spent paused, and turns red for the last eighth of the slot
+const target = 60 * deck.dataset.minutes;
 let elapsedBefore = 0;
 let runningSince = Date.now();
 
@@ -236,7 +233,7 @@ function drawClock() {
     const elapsed = Math.floor((elapsedBefore + (runningSince ? Date.now() - runningSince : 0)) / 1000);
     clock.classList.toggle('paused', !runningSince);
     clock.querySelector('[data-elapsed]').textContent = `${Math.floor(elapsed / 60)}:${String(elapsed % 60).padStart(2, '0')}`;
-    clock.querySelector('[data-elapsed]').classList.toggle('late', elapsed > target - 5 * 60);
+    clock.querySelector('[data-elapsed]').classList.toggle('late', elapsed > (target * 7) / 8);
     clock.querySelector('[data-time]').textContent = new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 }
 

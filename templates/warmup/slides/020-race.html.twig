@@ -1,0 +1,15 @@
+{% block layout %}race{% endblock %}
+
+{% block slide %}
+<h2>One minute: how much Wikipedia can you make?</h2>
+<div class="race-grid">
+    {{ include('talk/_join.html.twig') }}
+    {{ include('talk/_board.html.twig') }}
+</div>
+<p class="caption step" data-cue="race" data-seconds="60">Each tap counts as one change: <strong>tap!</strong></p>
+{% endblock %}
+
+{% block notes %}
+<p>Each tap counts as one change. Wikipedia makes about 40 a second, so a tap is worth 25 milliseconds of Wikipedia. One minute, the whole room together: can you make an hour?</p>
+<p>Press next to start: 3 seconds of countdown, then 60 of tapping.</p>
+{% endblock %}

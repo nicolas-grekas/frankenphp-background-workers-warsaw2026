@@ -1,0 +1,20 @@
+{% block layout %}welcome{% endblock %}
+
+{% block slide %}
+<p class="kicker">SymfonyCon Warsaw 2026</p>
+<h2>Phones out: let's out-edit Wikipedia</h2>
+<div class="join-grid">
+    {{ include('talk/_join.html.twig') }}
+    <div class="wiki-now">
+        <strong class="hero-number" data-live="rate">0</strong>
+        <p class="muted">changes a second on Wikipedia and its sister wikis, right now, from the whole planet</p>
+        <p class="lights-cue step" data-cue="lights">Lights down, phones up: every flash is one of them.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block notes %}
+<p>Phones out: scan the code, keep the page open.</p>
+<p>The number is Wikipedia, live: every change made right now to Wikipedia and its sister wikis, in every language, about 40 a second.</p>
+<p>Press next and ask for the lights to go down: each phone that joins lights up now and then with one of those changes, blue for humans, purple for bots.</p>
+{% endblock %}

@@ -7,13 +7,13 @@ use App\Worker\BackgroundWorker;
 use FrankenPHP\ReceivedTaskHandle;
 use FrankenPHP\WorkerHandle;
 use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
-use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * The background worker of the audience: phones send their taps and answers
- * as tasks, the deck sends the stage's, and it publishes the room four times a
+ * The background worker of the audience: phones send their taps as tasks, the
+ * deck sends the cues of the stage, and it publishes the room four times a
  * second, as the "room" vars and to the Mercure hub. One thread owns the
- * scores: no lock, no Redis.
+ * count: no lock, no Redis. The record also goes to disk, to outlive the
+ * server.
  */
 #[AsTaggedItem('room')]
 final class RoomWorker implements BackgroundWorker
@@ -30,15 +30,8 @@ final class RoomWorker implements BackgroundWorker
     /** @var array{run: string, total: int}|null The changes of Wikipedia counted last */
     private ?array $counted = null;
 
-    /**
-     * @param list<array{name: string, color: string}> $teams
-     * @param list<string>                             $options The answers of the poll
-     */
     public function __construct(
-        #[Autowire('%app.room_teams%')]
-        private readonly array $teams,
-        #[Autowire('%app.room_poll%')]
-        private readonly array $options,
+        private readonly RecordStore $records,
     ) {
     }
 
@@ -46,6 +39,7 @@ final class RoomWorker implements BackgroundWorker
     {
         $run = bin2hex(random_bytes(2));
         $room = $this->resume();
+        $record = $room->record();
         $stream = $handle->getStream();
         $every = 1 / Room::BUCKETS_PER_SECOND;
 
@@ -69,6 +63,11 @@ final class RoomWorker implements BackgroundWorker
                 }
             }
 
+            // a new record, or none after a reset
+            if ($room->record() !== $record) {
+                $this->records->save($record = $room->record());
+            }
+
             // waits for the next task, the drain, or the next quarter of a second
             $read = [$stream];
             $write = $except = null;
@@ -85,16 +84,11 @@ final class RoomWorker implements BackgroundWorker
             // after a restart, the snapshot the previous run published last
             $snapshot = frankenphp_get_vars(self::VARS);
         } catch (\LogicException) {
-            // the first run: nothing published yet
-            return new Room($this->teams, $this->options);
+            // the first run of the server: nothing published yet, but maybe a record
+            return new Room($this->records->load());
         }
 
-        try {
-            return Room::fromSnapshot($snapshot, $this->teams, $this->options);
-        } catch (\Throwable) {
-            // the snapshot of a version of this code that remembered less
-            return new Room($this->teams, $this->options);
-        }
+        return Room::fromSnapshot($snapshot);
     }
 
     /**
@@ -124,16 +118,8 @@ final class RoomWorker implements BackgroundWorker
         $payload = $task->getPayload();
         $now = microtime(true);
 
-        if (self::PLAY === $task->getNamespace() && 'vote' === $payload['type']) {
-            $room->vote($payload['phone'], $payload['choices']);
-            $task->complete(['phase' => $room->phase()]);
-
-            return;
-        }
-
         if (self::PLAY === $task->getNamespace()) {
-            $taps = $room->tap($payload['phone'], $payload['team'], $payload['taps'], $now);
-            $task->complete(['counted' => $taps, 'score' => $room->score($payload['team']), 'points' => Rules::points(1)]);
+            $task->complete(['counted' => $room->tap($payload['phone'], $payload['taps'], $now)]);
 
             return;
         }
@@ -141,8 +127,8 @@ final class RoomWorker implements BackgroundWorker
         match ($payload['action']) {
             'race' => $room->start($now, $payload['seconds']),
             'lobby' => $room->lobby(),
-            'poll' => $room->poll(),
             'lights' => $room->lights(),
+            'reset' => $room->reset(),
             default => null,
         };
         $task->complete(['phase' => $room->phase()]);
@@ -155,7 +141,7 @@ final class RoomWorker implements BackgroundWorker
 
         try {
             mercure_publish(self::TOPIC, json_encode(Room::forPhones($snapshot), \JSON_THROW_ON_ERROR), type: 'room');
-            mercure_publish(self::SCREEN_TOPIC, json_encode(Room::forScreen($snapshot), \JSON_THROW_ON_ERROR), type: 'room');
+            mercure_publish(self::SCREEN_TOPIC, json_encode($snapshot, \JSON_THROW_ON_ERROR), type: 'room');
         } catch (\RuntimeException) {
             // no hub: phones and the deck poll /room.json instead
         }

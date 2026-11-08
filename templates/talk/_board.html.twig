@@ -1,0 +1,26 @@
+{# the race: the Wikipedia time of the room on its way to an hour, the record, and the room against Wikimedia #}
+<div class="board">
+    <div class="board-head">
+        <div class="race-clock" data-room="clock">Ready?</div>
+        <div class="times off"><strong data-room="times">0×</strong><span>the pace of Wikipedia</span></div>
+    </div>
+    <div class="wiki-clock"><strong data-room="wiki-time">0:00:00</strong><span>of Wikipedia</span></div>
+    <div class="wiki-track" data-room="wiki-progress">
+        <span class="bar"></span>
+        <span class="mark target"><b>1 hour</b></span>
+        <span class="mark record"><b>record</b></span>
+    </div>
+    <p class="record-line" data-room="record-line"></p>
+    <div class="versus">
+        <div>
+            <strong data-room="rate">0</strong>
+            <span>taps per second, this room</span>
+            <svg data-room="timeline" class="spark" aria-hidden="true"></svg>
+        </div>
+        <div>
+            <strong class="wiki" data-live="rate">0</strong>
+            <span>changes per second, Wikipedia and its sister wikis</span>
+            <svg data-live="timeline" class="spark wiki" aria-hidden="true"></svg>
+        </div>
+    </div>
+</div>

@@ -16,43 +16,21 @@
       data-room="{{ room|json_encode }}"
       data-hub="/.well-known/mercure?match={{ topic|url_encode }}"
       data-fallback="{{ path('room') }}"
-      data-taps="{{ path('play_taps') }}"
-      data-vote="{{ path('play_vote') }}">
+      data-taps="{{ path('play_taps') }}">
 
     <header>
-        <h1 data-play="title">Out-edit Wikipedia</h1>
+        <h1>Out-edit Wikipedia</h1>
         <p class="meta"><strong data-play="phones">{{ room.phones }}</strong> <span data-play="phones-word">{{ 1 == room.phones ? 'phone' : 'phones' }}</span> in the room</p>
     </header>
-
-    <section data-screen="poll" hidden>
-        <p class="lead">How would you build this today?</p>
-        <form class="choices" data-play="choices">
-            {% for option in room.poll.options %}
-                <label><input type="checkbox" value="{{ loop.index0 }}"> {{ option }}</label>
-            {% endfor %}
-            <button type="submit" class="send">Send</button>
-        </form>
-        <p class="meta" data-play="thanks" hidden>Thanks! Watch the screen. You can change your answers until the next slide.</p>
-    </section>
 
     <section data-screen="lights" hidden>
         <div class="light" data-play="light"></div>
         <p class="hint">Hold your phone up: each light is a change on Wikipedia, right now.</p>
     </section>
 
-    <section data-screen="teams">
-        <p class="lead">Pick your team</p>
-        <div class="teams">
-            {% for team in room.teams %}
-                <button type="button" data-team="{{ loop.index0 }}" style="--team: {{ team.color }}">{{ team.name }}</button>
-            {% endfor %}
-        </div>
-    </section>
-
-    <section data-screen="lobby" hidden>
-        <p class="lead">You're on team <strong data-play="team"></strong></p>
-        <p>Keep this page open and watch the screen: the race starts soon.</p>
-        <button type="button" class="link" data-action="change-team">Change team</button>
+    <section data-screen="lobby">
+        <p class="lead">Keep this page open</p>
+        <p>When the race starts, tap as fast as you can, the whole room together. Each tap counts as much as a change on Wikipedia.</p>
     </section>
 
     <section data-screen="countdown" hidden>
@@ -61,20 +39,17 @@
 
     <section data-screen="race" hidden>
         <button type="button" class="tap" data-action="tap">Tap!</button>
-        <p class="rules" data-play="rules" hidden>New rules: every tap is worth <strong data-play="points"></strong> points</p>
         <div class="stats">
             <div><strong data-play="mine">0</strong><span>your taps</span></div>
-            <div><strong data-play="score">0</strong><span>team points</span></div>
+            <div><strong data-play="wiki-time">0:00:00</strong><span>of Wikipedia, by the room</span></div>
             <div><strong data-play="left">0</strong><span>seconds left</span></div>
         </div>
     </section>
 
     <section data-screen="over" hidden>
-        <p class="lead" data-play="winner"></p>
-        <ol class="podium" data-play="podium"></ol>
-        <p>You tapped <strong data-play="mine">0</strong> times.</p>
+        <p class="lead">This room made <span class="accent" data-play="wiki-words"></span> of Wikipedia in <span data-play="race-seconds"></span> seconds</p>
+        <p class="meta" data-play="result-line"></p>
+        <p data-play="mine-line" hidden>You tapped <strong data-play="mine">0</strong> times.</p>
     </section>
-
-    <footer data-play="footer" hidden>Each batch of taps is a request to PHP, counted by a background worker. No Redis.</footer>
 </main>
 {% endblock %}

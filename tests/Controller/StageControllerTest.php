@@ -14,7 +14,7 @@ final class StageControllerTest extends WebTestCase
     {
         $client = static::createClient();
 
-        foreach (['/stage/race', '/stage/lobby', '/workers/restart'] as $url) {
+        foreach (['/stage/race', '/stage/lobby', '/stage/lights', '/stage/reset', '/workers/restart'] as $url) {
             $client->request('POST', $url);
             $this->assertResponseStatusCodeSame(401, $url);
 

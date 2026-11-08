@@ -127,14 +127,18 @@ body.talk { margin: 0; overflow: hidden; background: #05070b; }
 .vs .verdict { margin-top: 28px; font-size: 38px; font-weight: 700; color: var(--text); }
 .vs .ours { border-color: var(--accent); }
 
-/* the poll: what it takes, and the QR code to answer */
-.poll-grid { display: grid; grid-template-columns: 1fr 360px; gap: 72px; align-items: start; }
-.sprawl .share { position: absolute; top: -22px; right: -22px; background: var(--accent); color: #0b0e14; border-radius: 999px; padding: 4px 14px; font-size: 26px; font-weight: 800; }
-.sprawl .share:empty { display: none; }
 .lights-cue { margin-top: 48px !important; font-size: 36px; color: var(--accent); }
 
-/* the race: the QR code to join, the scores, the room against Wikimedia */
-.slide.race h2 { margin-bottom: 36px; }
+/* the warmup: the QR code to join, Wikipedia right now, and what the app does */
+.slide.welcome { text-align: center; }
+.slide.welcome h2 { margin-bottom: 48px; }
+.join-grid { display: grid; grid-template-columns: 440px 1fr; gap: 110px; align-items: center; flex: 1; min-height: 0; }
+.wiki-now .hero-number { display: block; color: var(--bots); }
+.wiki-now .muted { font-size: 40px; margin-top: 24px; }
+.statement .points { font-size: 52px; gap: 40px; }
+
+/* the race: the QR code to join, the Wikipedia time of the room, the room against Wikimedia */
+.slide.race h2 { font-size: 54px; margin-bottom: 32px; }
 .race-grid { display: grid; grid-template-columns: 400px 1fr; gap: 72px; flex: 1; min-height: 0; }
 .join { text-align: center; }
 .join .qr { background: #fff; border-radius: 24px; padding: 14px; }
@@ -142,29 +146,44 @@ body.talk { margin: 0; overflow: hidden; background: #05070b; }
 .join-url { font-size: 34px; font-weight: 700; margin: 22px 0 6px !important; }
 .join .muted { font-size: 28px; }
 .board { display: flex; flex-direction: column; min-width: 0; }
-.race-clock { font-size: 110px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; color: var(--accent); }
-.race-teams { list-style: none; margin: 30px 0 0; padding: 0; display: grid; gap: 16px; }
-.race-teams li { display: grid; grid-template-columns: 170px 1fr 190px; align-items: center; gap: 22px; font-size: 36px; font-weight: 700; }
-.race-teams .track { height: 46px; border-radius: 12px; background: var(--card); overflow: hidden; }
-.race-teams .bar { display: block; height: 100%; width: var(--w); background: var(--team); border-radius: 12px; transition: width 0.25s ease; }
-.race-teams .score { text-align: right; font-variant-numeric: tabular-nums; }
+.board-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }
+.race-clock { font-size: 96px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; color: var(--muted); }
+.times { text-align: right; }
+.times.off { visibility: hidden; }
+.times strong { display: block; font-size: 72px; line-height: 1; font-variant-numeric: tabular-nums; }
+.times span { font-size: 26px; color: var(--muted); }
+.wiki-clock { display: flex; align-items: baseline; gap: 28px; margin-top: 16px; }
+.wiki-clock strong { font-size: 160px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--accent); }
+.wiki-clock span { font-size: 40px; color: var(--muted); }
+.wiki-track { position: relative; height: 36px; margin: 46px 0 42px; border-radius: 12px; background: var(--card); }
+.wiki-track .bar { position: absolute; left: 0; top: 0; bottom: 0; width: var(--w, 0%); background: var(--accent); border-radius: 12px; }
+.wiki-track.reached .bar { background: var(--plus); }
+.wiki-track .mark { position: absolute; top: -8px; bottom: -8px; width: 4px; margin-left: -2px; border-radius: 2px; background: var(--text); }
+.wiki-track .mark b { position: absolute; left: 50%; transform: translateX(-50%); font-size: 22px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.wiki-track .target { left: var(--target); }
+.wiki-track .target b { top: 100%; margin-top: 4px; }
+.wiki-track .record { left: var(--record); display: none; background: var(--bots); }
+.wiki-track .record b { bottom: 100%; margin-bottom: 4px; color: var(--bots); }
+.wiki-track.has-record .record { display: block; }
+.slide .record-line { min-height: 38px; margin: 0; font-size: 28px; color: var(--muted); }
 .versus { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; margin-top: auto; }
-.versus strong { display: block; font-size: 84px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
+.versus strong { display: block; font-size: 72px; line-height: 1; font-variant-numeric: tabular-nums; color: var(--accent); }
 .versus strong.wiki { color: var(--bots); }
 .versus span { display: block; font-size: 26px; color: var(--muted); margin-top: 8px; }
-.versus .spark { height: 110px; }
+.versus .spark { height: 80px; }
 .spark.wiki .line { stroke: var(--bots); }
 .spark.wiki .area { fill: color-mix(in srgb, var(--bots) 18%, transparent); }
+.slide .wiki-result { font-size: 48px; color: var(--muted); }
+.wiki-result strong { font-size: 120px; line-height: 1; letter-spacing: -0.04em; color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 16px; }
 
 /* the x-ray of the process */
 .slide.xray { padding-top: 48px; padding-bottom: 40px; }
 .xray-head { display: flex; justify-content: space-between; align-items: center; gap: 40px; margin-bottom: 12px; }
 .xray-head h2 { margin: 0; }
-.xray-hud { display: flex; align-items: center; gap: 36px; }
+.xray-hud { display: flex; align-items: center; gap: 48px; }
 .xray-hud .race-clock { font-size: 64px; min-width: 170px; text-align: right; }
-.race-teams.mini { margin: 0; gap: 4px; width: 560px; }
-.race-teams.mini li { grid-template-columns: 110px 1fr 120px; font-size: 22px; gap: 14px; }
-.race-teams.mini .track { height: 18px; border-radius: 6px; }
+.xray-wiki { font-size: 28px; color: var(--muted); }
+.xray-wiki strong { font-size: 64px; color: var(--accent); font-variant-numeric: tabular-nums; margin-right: 14px; }
 canvas.xray { display: block; width: 1680px; height: 700px; }
 .slide.xray .legend-row { margin-top: 10px; font-size: 24px; }
 .legend-row i.dot { border: 0; border-radius: 50%; width: 18px; height: 18px; vertical-align: 0; }

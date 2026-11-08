@@ -202,14 +202,9 @@ export class Xray {
 
         // the phones of the room
         const lit = this.lit();
-        const teams = this.room?.teams ?? [];
-        const colors = [];
-        for (const team of teams) {
-            for (let i = 0; i < Math.round((lit * team.phones) / Math.max(1, this.room.phones)); i++) colors.push(team.color);
-        }
         for (let i = 0; i < PHONES.cols * PHONES.rows; i++) {
             const [x, y] = phoneAt(i);
-            c.fillStyle = i < lit ? (colors[i] ?? color.text) : '#1a2130';
+            c.fillStyle = i < lit ? color.text : '#1a2130';
             c.beginPath();
             c.arc(x, y, 6, 0, 2 * Math.PI);
             c.fill();

@@ -14,9 +14,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
 
 /**
- * The talk, served by the app it is about.
+ * The talk, served by the app it is about, and the warmup of the opening.
  */
-#[Route('/talk')]
 final class TalkController extends AbstractController
 {
     public function __construct(
@@ -25,20 +24,26 @@ final class TalkController extends AbstractController
     ) {
     }
 
-    #[Route('', name: 'talk', methods: ['GET'])]
+    #[Route('/talk', name: 'talk', methods: ['GET'])]
     public function deck(Request $request, Deck $deck): Response
     {
-        return $this->render('talk/deck.html.twig', [
-            'slides' => $deck->slides(),
-            'presenter' => $request->query->has('presenter'),
-            'topics' => [Firehose::TOPIC, RoomWorker::SCREEN_TOPIC],
-        ]);
+        return $this->renderDeck($request, $deck, 'talk', 'The PHP runtime I want to see', 40);
+    }
+
+    /**
+     * The opening: the room plays, then leaves with the question the talk
+     * answers.
+     */
+    #[Route('/warmup', name: 'warmup', methods: ['GET'])]
+    public function warmup(Request $request, Deck $deck): Response
+    {
+        return $this->renderDeck($request, $deck, 'warmup', 'Out-edit Wikipedia', 7);
     }
 
     /**
      * How long reading the snapshot takes this very request.
      */
-    #[Route('/probe', name: 'talk_probe', methods: ['GET'])]
+    #[Route('/talk/probe', name: 'talk_probe', methods: ['GET'])]
     public function probe(): JsonResponse
     {
         $start = hrtime(true);
@@ -57,7 +62,7 @@ final class TalkController extends AbstractController
     /**
      * The threads of the process, by role, from the admin API of FrankenPHP.
      */
-    #[Route('/threads', name: 'talk_threads', methods: ['GET'])]
+    #[Route('/talk/threads', name: 'talk_threads', methods: ['GET'])]
     public function threads(): JsonResponse
     {
         return new JsonResponse(array_map(static fn (array $thread): array => [
@@ -78,7 +83,7 @@ final class TalkController extends AbstractController
      * Symfony threads one by one, the background workers by name, from their
      * metrics.
      */
-    #[Route('/xray', name: 'talk_xray', methods: ['GET'])]
+    #[Route('/talk/xray', name: 'talk_xray', methods: ['GET'])]
     public function xray(): JsonResponse
     {
         $threads = array_filter($this->admin->threads(), static fn (array $thread): bool => str_ends_with($thread['Name'], '/public/index.php'));
@@ -101,6 +106,18 @@ final class TalkController extends AbstractController
             ], $threads)),
             'busy' => $busy,
             'tasks' => $tasks,
+        ]);
+    }
+
+    private function renderDeck(Request $request, Deck $deck, string $name, string $title, int $minutes): Response
+    {
+        return $this->render('talk/deck.html.twig', [
+            'name' => $name,
+            'title' => $title,
+            'minutes' => $minutes,
+            'slides' => $deck->slides($name),
+            'presenter' => $request->query->has('presenter'),
+            'topics' => [Firehose::TOPIC, RoomWorker::SCREEN_TOPIC],
         ]);
     }
 }

@@ -12,8 +12,6 @@ final class TapBatch
     public function __construct(
         #[Assert\NotBlank, Assert\Length(max: 64)]
         public readonly string $phone,
-        #[Assert\Range(min: 0, max: 15)]
-        public readonly int $team,
         #[Assert\Range(min: 0, max: 20)]
         public readonly int $taps,
     ) {

@@ -3,11 +3,14 @@
 namespace App\Room;
 
 /**
- * What the room worker remembers: the phones of the audience, their teams,
- * the race, and the poll. The worker advances it with each task and each
- * quarter of a second, and publishes it as a snapshot, from which its next
- * run resumes. The phases: lobby, poll, race, over, and lights, when phones
- * light up with the changes of Wikipedia.
+ * What the room worker remembers: the phones of the audience, the race, and
+ * its record. A race gives the whole room a minute to make as much Wikipedia
+ * as it can: each tap counts as a change, and Wikimedia's wikis make about 40
+ * a second, so a tap is worth a fortieth of a second of Wikipedia. The worker
+ * advances the room with each task and each quarter of a second, and
+ * publishes it as a snapshot, from which its next run resumes. The phases:
+ * lobby, race, over, and lights, when phones light up with the changes of
+ * Wikipedia.
  */
 final class Room
 {
@@ -20,6 +23,14 @@ final class Room
     /** Taps a phone may count per second: past that, it's a script, not a thumb */
     public const MAX_TAPS_PER_SECOND = 25;
 
+    /** The Wikipedia time a race aims at, in seconds: an hour */
+    public const TARGET = 3600;
+
+    /** About the changes a second of Wikimedia's wikis: what a tap is worth, the same for every race */
+    public const WIKI_RATE = 40.0;
+
+    private const PHASES = ['lobby', 'race', 'over', 'lights'];
+
     /** Seconds after which a silent phone counts as gone, phones say hello every 5 */
     private const PHONE_TIMEOUT = 6;
 
@@ -29,92 +40,73 @@ final class Room
     private string $phase = 'lobby';
     private float $startsAt = 0;
     private float $endsAt = 0;
-    /** @var list<int> */
-    private array $scores;
-    /** @var list<int> */
-    private array $taps;
+    private int $taps = 0;
     /** @var list<int> taps per bucket */
     private array $timeline = [];
     /** @var list<int> tasks per bucket */
     private array $tasksTimeline = [];
     private int $tasks = 0;
     private int $runs = 1;
-    /** Runs that started during the race: the deploys it went through */
-    private int $restarts = 0;
     /** @var array{rate: int, tasks: int, phones: int} */
     private array $peaks = ['rate' => 0, 'tasks' => 0, 'phones' => 0];
-
-    /** @var array<string, int> the choices of each phone in the poll, as bits */
-    private array $votes = [];
     /** @var array{humans: int, bots: int} the changes of Wikipedia of the last quarter of a second */
     private array $lights = ['humans' => 0, 'bots' => 0];
 
-    /** @var array<string, array{team: int, seen: float, second: int, count: int}> */
+    /** @var array<string, array{seen: float, second: int, count: int}> */
     private array $phones = [];
     private int $bucketTaps = 0;
     private int $bucketTasks = 0;
 
     /**
-     * @param list<array{name: string, color: string}> $teams
-     * @param list<string>                             $options The answers of the poll
+     * @param array{seconds: float, taps: int, phones: int, at: float, beat: ?float}|null $record The best race so far, and the one it beat
      */
     public function __construct(
-        private readonly array $teams,
-        private readonly array $options = [],
+        private ?array $record = null,
     ) {
-        $this->scores = $this->taps = array_fill(0, \count($teams), 0);
     }
 
     /**
      * Resumes from the snapshot of the previous run: the phones say hello
-     * again within seconds, the rest carries on.
+     * again within seconds, the rest carries on. The snapshot of a version of
+     * this code that remembered less resumes in the lobby.
      *
-     * @param array<string, mixed>                     $snapshot
-     * @param list<array{name: string, color: string}> $teams
-     * @param list<string>                             $options
+     * @param array<string, mixed> $snapshot
      */
-    public static function fromSnapshot(array $snapshot, array $teams, array $options = []): self
+    public static function fromSnapshot(array $snapshot): self
     {
-        $room = new self($teams, $options);
-        $room->runs = $snapshot['runs'] + 1;
-        $room->tasks = $snapshot['tasks'];
-        $room->timeline = $snapshot['timeline'];
-        $room->tasksTimeline = $snapshot['tasksTimeline'];
-        if (($snapshot['poll']['options'] ?? null) === $options) {
-            $room->votes = $snapshot['votes'] ?? [];
-        }
+        $room = new self($snapshot['record'] ?? null);
+        $room->runs = ($snapshot['runs'] ?? 0) + 1;
+        $room->tasks = $snapshot['tasks'] ?? 0;
+        $room->timeline = $snapshot['timeline'] ?? [];
+        $room->tasksTimeline = $snapshot['tasksTimeline'] ?? [];
 
-        // a deploy can change the teams, the race then starts over
-        if (array_column($snapshot['teams'], 'name') !== array_column($teams, 'name')) {
+        if (!isset($snapshot['target']) || !\in_array($snapshot['phase'] ?? null, self::PHASES, true)) {
             return $room;
         }
 
         $room->phase = $snapshot['phase'];
         $room->startsAt = $snapshot['startsAt'];
         $room->endsAt = $snapshot['endsAt'];
-        $room->scores = array_column($snapshot['teams'], 'score');
-        $room->taps = array_column($snapshot['teams'], 'taps');
+        $room->taps = $snapshot['taps'];
         $room->peaks = $snapshot['peaks'];
-        $room->restarts = $snapshot['restarts'] + ('race' === $room->phase ? 1 : 0);
 
         return $room;
     }
 
     /**
-     * Starts a race after the countdown: the scores start from zero.
+     * Starts a race after the countdown, from zero.
      */
     public function start(float $now, int $seconds): void
     {
         $this->phase = 'race';
         $this->startsAt = $now + self::COUNTDOWN;
         $this->endsAt = $this->startsAt + $seconds;
-        $this->scores = $this->taps = array_fill(0, \count($this->teams), 0);
+        $this->taps = 0;
         $this->peaks = ['rate' => 0, 'tasks' => 0, 'phones' => 0];
-        $this->restarts = 0;
     }
 
     /**
-     * Back to waiting, the scores of the last race stay on screen.
+     * Back to waiting, the last race stays on screen.
      */
     public function lobby(): void
     {
@@ -122,32 +114,16 @@ final class Room
     }
 
     /**
-     * Opens the poll, without the answers of a previous one.
+     * Forgets the last race and the record: before the opening, after the
+     * rehearsals.
      */
-    public function poll(): void
+    public function reset(): void
     {
-        $this->phase = 'poll';
-        $this->votes = [];
-    }
-
-    /**
-     * Records the answers of a phone, which replace its previous ones.
-     *
-     * @param list<int> $choices
-     */
-    public function vote(string $phone, array $choices): void
-    {
-        if ('poll' !== $this->phase) {
-            return;
-        }
-
-        $bits = 0;
-        foreach ($choices as $choice) {
-            if (isset($this->options[$choice])) {
-                $bits |= 1 << $choice;
-            }
-        }
-        $this->votes[$phone] = $bits;
+        $this->phase = 'lobby';
+        $this->startsAt = $this->endsAt = 0;
+        $this->taps = 0;
+        $this->peaks = ['rate' => 0, 'tasks' => 0, 'phones' => 0];
+        $this->record = null;
     }
 
     /**
@@ -172,12 +148,8 @@ final class Room
      *
      * @return int The taps counted
      */
-    public function tap(string $phone, int $team, int $taps, float $now): int
+    public function tap(string $phone, int $taps, float $now): int
     {
-        if (!isset($this->teams[$team])) {
-            return 0;
-        }
-
         $second = (int) $now;
         $state = $this->phones[$phone] ?? ['second' => $second, 'count' => 0];
         if ($state['second'] !== $second) {
@@ -189,9 +161,8 @@ final class Room
         }
         $taps = max(0, min($taps, self::MAX_TAPS_PER_SECOND - $state['count']));
 
-        $this->phones[$phone] = ['team' => $team, 'seen' => $now] + ['second' => $second, 'count' => $state['count'] + $taps];
-        $this->taps[$team] += $taps;
-        $this->scores[$team] += Rules::points($taps);
+        $this->phones[$phone] = ['seen' => $now, 'second' => $second, 'count' => $state['count'] + $taps];
+        $this->taps += $taps;
         $this->bucketTaps += $taps;
 
         return $taps;
@@ -208,13 +179,17 @@ final class Room
         return $this->phase;
     }
 
-    public function score(int $team): int
+    /**
+     * @return array{seconds: float, taps: int, phones: int, at: float, beat: ?float}|null
+     */
+    public function record(): ?array
     {
-        return $this->scores[$team] ?? 0;
+        return $this->record;
     }
 
     /**
-     * Closes the current quarter of a second.
+     * Closes the current quarter of a second, and the race when it's time:
+     * the best one is the record.
      */
     public function tick(float $now): void
     {
@@ -236,6 +211,10 @@ final class Room
             $this->peaks['phones'] = max($this->peaks['phones'], \count($this->phones));
         } elseif ('race' === $this->phase && $now >= $this->endsAt) {
             $this->phase = 'over';
+            $seconds = $this->wikiSeconds();
+            if ($this->taps && $seconds > ($this->record['seconds'] ?? 0)) {
+                $this->record = ['seconds' => $seconds, 'taps' => $this->taps, 'phones' => $this->peaks['phones'], 'at' => $this->endsAt, 'beat' => $this->record['seconds'] ?? null];
+            }
         }
     }
 
@@ -246,57 +225,27 @@ final class Room
      */
     public function snapshot(float $now): array
     {
-        $phones = array_count_values(array_column($this->phones, 'team'));
-        $teams = [];
-        foreach ($this->teams as $i => $team) {
-            $teams[] = $team + [
-                'score' => $this->scores[$i],
-                'taps' => $this->taps[$i],
-                'phones' => $phones[$i] ?? 0,
-            ];
-        }
-
-        $answers = [];
-        foreach ($this->options as $i => $option) {
-            $answers[] = \count(array_filter($this->votes, static fn (int $bits): bool => 0 !== ($bits & 1 << $i)));
-        }
-
         return [
             'now' => $now,
             'phase' => $this->phase,
             'startsAt' => $this->startsAt,
             'endsAt' => $this->endsAt,
-            'points' => Rules::points(1),
-            'teams' => $teams,
+            'target' => self::TARGET,
+            'wikiRate' => self::WIKI_RATE,
+            'taps' => $this->taps,
+            'wikiSeconds' => $this->wikiSeconds(),
             'phones' => \count($this->phones),
-            'taps' => array_sum($this->taps),
             'rate' => self::perSecond($this->timeline),
             'timeline' => $this->timeline,
             'tasks' => $this->tasks,
             'tasksRate' => self::perSecond($this->tasksTimeline),
             'tasksTimeline' => $this->tasksTimeline,
             'peaks' => $this->peaks,
+            'record' => $this->record,
+            'newRecord' => 'over' === $this->phase && $this->endsAt === ($this->record['at'] ?? null),
             'runs' => $this->runs,
-            'restarts' => $this->restarts,
-            'poll' => ['options' => $this->options, 'answers' => $answers, 'voters' => \count($this->votes)],
-            'votes' => $this->votes,
             'lights' => $this->lights,
         ];
-    }
-
-    /**
-     * A snapshot without the answers of each phone, for the deck and the
-     * pages that poll.
-     *
-     * @param array<string, mixed> $snapshot
-     *
-     * @return array<string, mixed>
-     */
-    public static function forScreen(array $snapshot): array
-    {
-        unset($snapshot['votes']);
-
-        return $snapshot;
     }
 
     /**
@@ -309,10 +258,15 @@ final class Room
      */
     public static function forPhones(array $snapshot): array
     {
-        return array_intersect_key($snapshot, array_flip(['run', 'now', 'phase', 'startsAt', 'endsAt', 'points', 'phones', 'lights'])) + [
-            'teams' => array_map(static fn (array $team): array => array_intersect_key($team, array_flip(['name', 'color', 'score'])), $snapshot['teams']),
-            'poll' => array_intersect_key($snapshot['poll'], array_flip(['options', 'voters'])),
-        ];
+        return array_intersect_key($snapshot, array_flip(['run', 'now', 'phase', 'startsAt', 'endsAt', 'target', 'wikiRate', 'taps', 'wikiSeconds', 'phones', 'record', 'newRecord', 'lights']));
+    }
+
+    /**
+     * The taps of the race, in seconds of Wikipedia.
+     */
+    private function wikiSeconds(): float
+    {
+        return $this->taps / self::WIKI_RATE;
     }
 
     private function racing(float $now): bool

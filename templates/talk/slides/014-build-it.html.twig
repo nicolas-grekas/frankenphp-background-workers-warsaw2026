@@ -1,20 +1,17 @@
-{% block layout %}poll{% endblock %}
-
 {% block slide %}
+<p class="kicker" data-room="opening" hidden>At the opening, I asked you</p>
 <h2>How would you build this today?</h2>
-<div class="poll-grid">
-    <ul class="points">
-        <li class="step" data-cue="poll">Keep Wikimedia's stream open, day and night</li>
-        <li class="step">Aggregate 30 to 40 changes a second</li>
-        <li class="step">Serve the aggregates to every request</li>
-        <li class="step">Push them to every browser, four times a second</li>
-        <li class="step">Analyze a page off the request, and stream the progress</li>
-    </ul>
-    {{ include('talk/_join.html.twig', {count: 'voters', label: 'answers'}) }}
-</div>
+<ul class="points">
+    <li class="step">Keep Wikimedia's stream open, day and night</li>
+    <li class="step">Aggregate 30 to 40 changes a second</li>
+    <li class="step">Count the taps of hundreds of phones</li>
+    <li class="step">Serve the aggregates to every request</li>
+    <li class="step">Push them to every browser, four times a second</li>
+    <li class="step">Analyze a page off the request, and stream the progress</li>
+</ul>
 {% endblock %}
 
 {% block notes %}
-<p>So, how would you build this with the PHP you run today? Scan the code and answer on your phone, while I list what it takes.</p>
-<p>The first press opens the poll on the phones. The next slide shows what you answered.</p>
+<p>At the opening, you played against Wikipedia, and I asked you how you'd build that app with the tools you use today. This dashboard is the same app. Here's what it takes.</p>
+<p>The kicker shows once the room has a record, so after the opening.</p>
 {% endblock %}

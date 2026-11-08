@@ -7,7 +7,6 @@ use App\Room\Room;
 use App\Room\RoomTasks;
 use App\Room\RoomWorker;
 use App\Room\TapBatch;
-use App\Room\Vote;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\JsonResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -49,25 +48,11 @@ final class PlayController extends AbstractController
     }
 
     /**
-     * Records the answers of a phone to the poll, which replace its previous
-     * ones.
-     */
-    #[Route('/play/vote', name: 'play_vote', methods: ['POST'])]
-    public function vote(#[MapRequestPayload] Vote $vote, RoomTasks $tasks): JsonResponse
-    {
-        try {
-            return new JsonResponse($tasks->vote($vote));
-        } catch (\RuntimeException) {
-            return new JsonResponse(['phase' => null], Response::HTTP_SERVICE_UNAVAILABLE);
-        }
-    }
-
-    /**
      * The room, for the pages that can't reach the hub.
      */
     #[Route('/room.json', name: 'room', methods: ['GET'])]
     public function room(): JsonResponse
     {
-        return new JsonResponse(Room::forScreen($this->room->snapshot()));
+        return new JsonResponse($this->room->snapshot());
     }
 }

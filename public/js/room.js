@@ -1,27 +1,34 @@
 // The room on the slides: the snapshots of the room worker, pushed by the
 // Mercure hub, rendered into the elements marked with data-room.
-import { h, number, sparkline } from './live.js';
+import { number, sparkline } from './live.js';
+import { clock as wikiClock, recordLine, resultLine, words } from './wiki-time.js';
 
 let latest = null;
+let receivedAt = 0;
 let offset = 0; // the clock of the server minus this one, in seconds
+let shown = { race: null, seconds: 0 };
 const serverNow = () => Date.now() / 1000 + offset;
+const racing = (room) => 'race' === room.phase && serverNow() >= room.startsAt && serverNow() < room.endsAt;
 
 function clock(room) {
     if ('race' === room.phase && serverNow() < room.startsAt) return String(Math.ceil(room.startsAt - serverNow()));
-    if ('race' === room.phase && serverNow() < room.endsAt) {
+    if (racing(room)) {
         const left = Math.ceil(room.endsAt - serverNow());
 
         return `${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
     }
 
-    return 'lobby' === room.phase ? 'Ready?' : 'Done!';
+    return ['race', 'over'].includes(room.phase) ? 'Done!' : 'Ready?';
 }
 
-function winner(room) {
-    const ranking = [...room.teams].sort((a, b) => b.score - a.score);
-    if (!ranking.length || !ranking[0].score) return '';
+// the Wikipedia time of the room: between two snapshots it runs at the pace of
+// the last second, and it never goes back during a race
+function wikiSeconds(room) {
+    if (!racing(room)) return room.wikiSeconds;
+    if (shown.race !== room.startsAt) shown = { race: room.startsAt, seconds: 0 };
+    const ahead = (Math.min(0.25, Date.now() / 1000 - receivedAt) * room.rate) / room.wikiRate;
 
-    return ranking.length > 1 && ranking[0].score === ranking[1].score ? "It's a tie." : `${ranking[0].name} wins.`;
+    return (shown.seconds = Math.max(shown.seconds, room.wikiSeconds + ahead));
 }
 
 // sums the quarters of a second into seconds, for the last minute
@@ -42,23 +49,34 @@ const renderers = {
     peakRate: (element, room) => (element.textContent = number.format(room.peaks.rate)),
     peakTasks: (element, room) => (element.textContent = number.format(room.peaks.tasks)),
     peakPhones: (element, room) => (element.textContent = number.format(room.peaks.phones)),
-    winner: (element, room) => (element.textContent = winner(room)),
-    voters: (element, room) => (element.textContent = number.format(room.poll.voters)),
-    votersLine: (element, room) => (element.textContent = room.poll.voters ? `${number.format(room.poll.voters)} of you answered.` : ''),
-    answer: (element, room) => (element.textContent = room.poll.voters ? `${Math.round((100 * room.poll.answers[+element.dataset.option]) / room.poll.voters)}%` : ''),
-    restarts: (element, room) => (element.textContent = room.restarts ? `Scores kept through ${room.restarts} ${1 === room.restarts ? 'deploy' : 'deploys'}.` : ''),
-    teams(element, room) {
-        const best = Math.max(1, ...room.teams.map((team) => team.score));
-        element.replaceChildren(...room.teams.map((team) => h('li', { style: `--team: ${team.color}; --w: ${(100 * team.score) / best}%` },
-            h('span', { class: 'name' }, team.name),
-            h('span', { class: 'track' }, h('span', { class: 'bar' })),
-            h('span', { class: 'score' }, number.format(team.score)),
-        )));
+    wikiTime: (element, room) => (element.textContent = wikiClock(wikiSeconds(room))),
+    wikiWords: (element, room) => (element.textContent = words(room.wikiSeconds)),
+    raceSeconds: (element, room) => (element.textContent = Math.round(room.endsAt - room.startsAt) || 60),
+    // how many Wikipedias the room taps like: live during a race, its peak after
+    times(element, room) {
+        const times = Math.round((racing(room) ? room.rate : room.peaks.rate) / room.wikiRate);
+        element.textContent = `${number.format(times)}×`;
+        element.closest('.times')?.classList.toggle('off', !times);
     },
+    // the way to an hour of Wikipedia, and to the record
+    wikiProgress(element, room) {
+        const seconds = wikiSeconds(room);
+        const scale = 1.08 * Math.max(room.target, room.record?.seconds ?? 0, seconds);
+        element.style.setProperty('--w', `${(100 * seconds) / scale}%`);
+        element.style.setProperty('--target', `${(100 * room.target) / scale}%`);
+        element.style.setProperty('--record', `${(100 * (room.record?.seconds ?? 0)) / scale}%`);
+        element.classList.toggle('reached', seconds >= room.target);
+        element.classList.toggle('has-record', !!room.record);
+    },
+    recordLine: (element, room) => (element.textContent = recordLine(room)),
+    resultLine: (element, room) => (element.textContent = resultLine(room)),
+    // shown once the room has played at the opening
+    opening: (element, room) => (element.hidden = !room.record),
 };
 
 export function renderRoom(root, room) {
     offset = room.now - Date.now() / 1000;
+    receivedAt = Date.now() / 1000;
     latest = room;
     for (const element of root.querySelectorAll('[data-room]')) {
         renderers[element.dataset.room.replace(/-(\w)/g, (_, c) => c.toUpperCase())]?.(element, room);
@@ -68,5 +86,7 @@ export function renderRoom(root, room) {
 // the clocks tick between two snapshots
 setInterval(() => {
     if (!latest) return;
-    for (const element of document.querySelectorAll('[data-room="clock"]')) element.textContent = clock(latest);
-}, 250);
+    for (const element of document.querySelectorAll('[data-room="clock"], [data-room="wiki-time"], [data-room="wiki-progress"]')) {
+        renderers[element.dataset.room.replace(/-(\w)/g, (_, c) => c.toUpperCase())](element, latest);
+    }
+}, 100);

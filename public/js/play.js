@@ -1,6 +1,8 @@
-// The phone side of the room: the poll, the race, the lights. Taps are counted
-// here and sent four times a second, a hello every 5 seconds otherwise; the
-// room comes from the hub.
+// The phone side of the room: the race and the lights. Taps are counted here
+// and sent four times a second, a hello every 5 seconds otherwise; the room
+// comes from the hub.
+import { clock, resultLine, words } from './wiki-time.js';
+
 const root = document.getElementById('play');
 const number = new Intl.NumberFormat('en');
 
@@ -17,10 +19,9 @@ storage.phone ||= globalThis.crypto?.randomUUID?.() ?? `${Math.random().toString
 
 let room = JSON.parse(root.dataset.room);
 let offset = room.now - Date.now() / 1000; // the clock of the server minus this one, in seconds
-let team = storage.team === undefined || storage.team === null ? null : +storage.team;
 let pending = 0; // taps not sent yet
-let counted = 0; // taps the room counted
-let score = 0;
+// the taps the room counted in its last race, kept across reloads of the page
+let counted = storage.race === String(room.startsAt) ? Number(storage.counted) || 0 : 0;
 let sending = false;
 let lastSent = 0;
 
@@ -29,8 +30,7 @@ const all = (name) => root.querySelectorAll(`[data-play="${name}"]`);
 const set = (name, text) => all(name).forEach((element) => (element.textContent = text));
 
 function screen() {
-    if ('poll' === room.phase || 'lights' === room.phase) return room.phase;
-    if (null === team || !room.teams[team]) return 'teams';
+    if ('lights' === room.phase) return 'lights';
     if ('race' === room.phase) {
         if (serverNow() < room.startsAt) return 'countdown';
         if (serverNow() < room.endsAt) return 'race';
@@ -45,43 +45,23 @@ function draw() {
     const current = screen();
     for (const section of root.querySelectorAll('[data-screen]')) section.hidden = section.dataset.screen !== current;
     root.classList.toggle('lights', 'lights' === current);
-    set('title', 'poll' === current ? 'Quick question' : 'Out-edit Wikipedia');
-    all('footer').forEach((element) => (element.hidden = !['race', 'over'].includes(current)));
 
     set('phones', number.format(room.phones));
     set('phones-word', 1 === room.phones ? 'phone' : 'phones');
-    if (null !== team && room.teams[team]) {
-        root.style.setProperty('--team', room.teams[team].color);
-        set('team', room.teams[team].name);
-        score = Math.max(score, room.teams[team].score);
-    }
     set('countdown', Math.max(1, Math.ceil(room.startsAt - serverNow())));
     set('left', Math.max(0, Math.ceil(room.endsAt - serverNow())));
     set('mine', number.format(counted + pending));
-    set('score', number.format(score));
-    set('points', room.points);
-    all('rules').forEach((element) => (element.hidden = room.points <= 1));
-
-    const ranking = room.teams.map((t, i) => ({ ...t, i })).sort((a, b) => b.score - a.score);
-    const tie = ranking.length > 1 && ranking[0].score === ranking[1].score;
-    set('winner', tie ? "It's a tie!" : `${ranking[0].name} wins!`);
-    for (const podium of all('podium')) {
-        podium.replaceChildren(...ranking.map((t) => {
-            const item = document.createElement('li');
-            item.style.setProperty('--team', t.color);
-            item.append(t.name, Object.assign(document.createElement('strong'), { textContent: number.format(t.score) }));
-
-            return item;
-        }));
-    }
+    all('mine-line').forEach((element) => (element.hidden = !counted));
+    set('wiki-time', clock(room.wikiSeconds));
+    set('wiki-words', words(room.wikiSeconds));
+    set('race-seconds', Math.round(room.endsAt - room.startsAt));
+    set('result-line', resultLine(room));
 }
 
 function update(snapshot) {
     offset = snapshot.now - Date.now() / 1000;
     // a new race starts from zero
-    if (snapshot.startsAt !== room.startsAt) {
-        counted = pending = score = 0;
-    }
+    if (snapshot.startsAt !== room.startsAt) counted = pending = 0;
     room = snapshot;
     if ('lights' === room.phase) light(room.lights);
     draw();
@@ -103,7 +83,7 @@ function light({ humans, bots }) {
 }
 
 async function flush() {
-    if (sending || null === team) return;
+    if (sending) return;
     if (!pending && Date.now() - lastSent < 5000) return;
 
     const taps = Math.min(pending, 20);
@@ -114,12 +94,12 @@ async function flush() {
         const response = await fetch(root.dataset.taps, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ phone: storage.phone, team, taps }),
+            body: JSON.stringify({ phone: storage.phone, taps }),
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const result = await response.json();
-        counted += result.counted;
-        score = Math.max(score, result.score);
+        counted += (await response.json()).counted;
+        storage.race = String(room.startsAt);
+        storage.counted = String(counted);
     } catch {
         // the room worker restarts, or the network hiccups: sent again next time
         pending += taps;
@@ -129,57 +109,29 @@ async function flush() {
     draw();
 }
 
+let awake = null;
 async function stayAwake() {
+    if (awake && !awake.released) return;
     try {
-        await navigator.wakeLock?.request('screen');
+        awake = await navigator.wakeLock?.request('screen');
     } catch {
         // the screen may dim, the race still counts
     }
 }
 
 root.addEventListener('pointerdown', (event) => {
-    if (!event.target.closest('[data-action="tap"]') || 'race' !== screen()) return;
+    stayAwake();
+    const button = event.target.closest('[data-action="tap"]');
+    if (!button || 'race' !== screen()) return;
     event.preventDefault();
     ++pending;
     navigator.vibrate?.(8);
-    const button = event.target.closest('[data-action="tap"]');
     button.classList.add('hit');
     setTimeout(() => button.classList.remove('hit'), 60);
     draw();
 });
 
-root.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    stayAwake();
-    const choices = [...event.target.querySelectorAll('input:checked')].map((input) => +input.value);
-    try {
-        const response = await fetch(root.dataset.vote, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ phone: storage.phone, choices }),
-        });
-        all('thanks').forEach((element) => (element.hidden = !response.ok));
-    } catch {
-        // the button is still there
-    }
-});
-
-root.addEventListener('click', (event) => {
-    const choice = event.target.closest('[data-team]');
-    if (choice) {
-        team = storage.team = +choice.dataset.team;
-        lastSent = 0;
-        stayAwake();
-        flush();
-    }
-    if (event.target.closest('[data-action="change-team"]')) {
-        team = null;
-        delete storage.team;
-    }
-    draw();
-});
-
-document.addEventListener('visibilitychange', () => 'visible' === document.visibilityState && null !== team && stayAwake());
+document.addEventListener('visibilitychange', () => 'visible' === document.visibilityState && stayAwake());
 
 // the hub pushes the room four times a second, /room.json when out of reach
 const source = new EventSource(root.dataset.hub);
@@ -200,6 +152,7 @@ source.onerror = () => {
     }, 1000);
 };
 
+stayAwake();
 setInterval(flush, 250);
 setInterval(draw, 200);
 draw();
