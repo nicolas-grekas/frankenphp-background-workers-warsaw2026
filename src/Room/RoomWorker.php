@@ -62,7 +62,11 @@ final class RoomWorker implements BackgroundWorker
                 $room->tick($now);
                 $this->countChanges($room);
                 $this->publish($handle, $room, $run);
-                $next = max($next + $every, $now);
+                // a late loop skips the quarters it missed instead of catching up
+                $next += $every;
+                if ($next < $now) {
+                    $next = $now + $every;
+                }
             }
 
             // waits for the next task, the drain, or the next quarter of a second

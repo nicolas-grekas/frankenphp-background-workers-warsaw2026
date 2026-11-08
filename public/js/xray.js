@@ -242,7 +242,7 @@ export class Xray {
             c.stroke();
             c.setLineDash([]);
         });
-        const below = threadAt(this.threads.length - 1)[1] + THREADS.size + 40;
+        const below = threadAt(Math.max(1, this.threads.length) - 1)[1] + THREADS.size + 40;
         this.text('requests forget', THREADS.x, below, 22, color.muted);
 
         // the room worker: remembers
