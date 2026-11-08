@@ -104,12 +104,58 @@ final class RoomTest extends TestCase
         $this->assertSame([0], array_column($resumed->snapshot(self::NOW)['teams'], 'score'));
     }
 
+    public function testThePoll()
+    {
+        $room = new Room(self::TEAMS, ['Redis', 'A queue', 'Cron']);
+        $room->vote('a', [0]);
+        $this->assertSame(0, $room->snapshot(self::NOW)['poll']['voters'], 'not open yet');
+
+        $room->poll();
+        $room->vote('a', [0, 1]);
+        $room->vote('b', [0, 7]);
+        $room->vote('c', [2]);
+        $room->vote('c', [1]);
+
+        $poll = $room->snapshot(self::NOW)['poll'];
+        $this->assertSame([2, 2, 0], $poll['answers'], 'a new answer replaces the previous one');
+        $this->assertSame(3, $poll['voters']);
+
+        $resumed = Room::fromSnapshot($room->snapshot(self::NOW), self::TEAMS, ['Redis', 'A queue', 'Cron']);
+        $this->assertSame([2, 2, 0], $resumed->snapshot(self::NOW)['poll']['answers']);
+
+        $room->poll();
+        $this->assertSame(0, $room->snapshot(self::NOW)['poll']['voters'], 'a new poll');
+    }
+
+    public function testLights()
+    {
+        $room = new Room(self::TEAMS);
+        $room->lights();
+        $room->changes(7, 2);
+
+        $snapshot = $room->snapshot(self::NOW);
+        $this->assertSame('lights', $snapshot['phase']);
+        $this->assertSame(['humans' => 7, 'bots' => 2], Room::forPhones(['run' => 'ab12'] + $snapshot)['lights']);
+    }
+
+    /**
+     * A snapshot published by a version of this code that remembered less.
+     */
+    public function testResumesFromAnOlderSnapshot()
+    {
+        $snapshot = (new Room(self::TEAMS))->snapshot(self::NOW);
+        unset($snapshot['poll'], $snapshot['votes'], $snapshot['lights']);
+
+        $this->assertSame(0, Room::fromSnapshot($snapshot, self::TEAMS, ['Redis'])->snapshot(self::NOW)['poll']['voters']);
+    }
+
     public function testWhatPhonesGet()
     {
         $room = new Room(self::TEAMS);
         $phones = Room::forPhones(['run' => 'ab12'] + $room->snapshot(self::NOW));
 
-        $this->assertSame(['run', 'now', 'phase', 'startsAt', 'endsAt', 'points', 'phones', 'teams'], array_keys($phones));
+        $this->assertSame(['run', 'now', 'phase', 'startsAt', 'endsAt', 'points', 'phones', 'lights', 'teams', 'poll'], array_keys($phones));
+        $this->assertArrayNotHasKey('votes', Room::forScreen($room->snapshot(self::NOW)));
         $this->assertSame(['name' => 'Orange', 'color' => '#f80', 'score' => 0], $phones['teams'][0]);
     }
 }

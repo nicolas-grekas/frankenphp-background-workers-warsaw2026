@@ -127,6 +127,12 @@ body.talk { margin: 0; overflow: hidden; background: #05070b; }
 .vs .verdict { margin-top: 28px; font-size: 38px; font-weight: 700; color: var(--text); }
 .vs .ours { border-color: var(--accent); }
 
+/* the poll: what it takes, and the QR code to answer */
+.poll-grid { display: grid; grid-template-columns: 1fr 360px; gap: 72px; align-items: start; }
+.sprawl .share { position: absolute; top: -22px; right: -22px; background: var(--accent); color: #0b0e14; border-radius: 999px; padding: 4px 14px; font-size: 26px; font-weight: 800; }
+.sprawl .share:empty { display: none; }
+.lights-cue { margin-top: 48px !important; font-size: 36px; color: var(--accent); }
+
 /* the race: the QR code to join, the scores, the room against Wikimedia */
 .slide.race h2 { margin-bottom: 36px; }
 .race-grid { display: grid; grid-template-columns: 400px 1fr; gap: 72px; flex: 1; min-height: 0; }

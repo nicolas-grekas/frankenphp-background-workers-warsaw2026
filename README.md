@@ -52,16 +52,22 @@ slide. The live widgets are elements with a `data-live` attribute, see
 [live.js](public/js/live.js), plus `data-probe` and `data-threads`, polled
 while their slide is on screen.
 
-The deck cues the room and the server: a step with `data-cue="race"` starts
-a race when the next key shows it, `data-cue="restart"` restarts the workers.
+The deck cues the room and the server: a step with `data-cue` opens the poll,
+starts a race, lights the phones up or sends them back to the lobby when the
+next key shows it, and `data-cue="restart"` restarts the workers.
 Both take the stage token: set `STAGE_TOKEN` in `.env.local`, then open the
 deck once as `/talk?stage=<token>`; the browser keeps it, the presenter view
 and the dashboard's restart button too.
 
-### The race
+### The room
 
-On "Your turn: out-edit Wikipedia", the room scans the QR code, opens `/play`
-and picks a team. The next key starts the race: 3 seconds of countdown, then
+The room joins on "How would you build this today?": the QR code opens
+`/play`, and the first press opens the poll on the phones. "Something like
+this?" shows the answers on the parts they picked, and its last press closes
+the poll. The answers are in [services.yaml](config/services.yaml), in the
+order of the parts of that slide.
+
+On "Your turn: out-edit Wikipedia", the phones pick a team. The next key starts the race: 3 seconds of countdown, then
 60 of tapping, the room's taps per second against Wikimedia's changes per
 second. During the race, "Where your taps go" draws the process as it runs:
 requests lighting the Symfony threads up, tasks flying to the room worker, the
@@ -70,6 +76,12 @@ pushes to the phones. To deploy live: set `POINTS_PER_TAP` to 2 in
 then press the next key. Every worker restarts, the phones stay connected,
 the race carries on, and every tap is now worth 2 points. "What you just did"
 gives the room its numbers. Set the rule back to 1 afterwards.
+
+On the last slide, the next press lights the phones up: lights down, phones
+up, and each phone fades in now and then with a share of the changes of
+Wikipedia, blue for humans, purple for bots. The room worker reads them from
+the vars of the firehose. The fades are gentle, never more than one in 2
+seconds per phone.
 
 The phones can't reach `localhost`: run the app where the room can reach it,
 and set `APP_PUBLIC_URL` to the URL printed under the QR code. On a server,
@@ -162,8 +174,8 @@ and page view APIs with Symfony's HttpClient, reporting each step with
 analysis stops.
 
 [PlayController](src/Controller/PlayController.php) serves `/play` and takes
-the taps of the phones, a batch every quarter of a second, a hello every 5
-seconds otherwise. [RoomTasks](src/Room/RoomTasks.php) sends each batch to the
+the answers and the taps of the phones, a batch every quarter of a second, a
+hello every 5 seconds otherwise. [RoomTasks](src/Room/RoomTasks.php) sends each batch to the
 room worker as a task: requests can't write the room, they ask its owner.
 [RoomWorker](src/Room/RoomWorker.php) waits on its handle until the next
 quarter of a second, counts the taps in [Room](src/Room/Room.php), and
@@ -171,7 +183,8 @@ publishes the room with `setVars()` and to the hub, a small payload for the
 phones and the whole of it for the deck. One thread owns the scores: no lock,
 no Redis. When it starts after a restart, it reads its own last snapshot with
 `frankenphp_get_vars()` and resumes from there; its first run can't, nothing
-was published yet. [StageController](src/Controller/StageController.php)
+was published yet, and a snapshot of an older version of the code that
+remembered less starts it over. [StageController](src/Controller/StageController.php)
 sends the cues of the deck the same way.
 
 [TalkController](src/Controller/TalkController.php) serves the deck, built by

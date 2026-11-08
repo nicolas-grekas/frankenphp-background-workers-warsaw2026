@@ -5,8 +5,9 @@ namespace App\Room;
 use FrankenPHP\SentTaskHandle;
 
 /**
- * Sends the room worker what requests have for it: the taps of the phones,
- * the cues of the stage. Requests can't write the room, only ask its owner.
+ * Sends the room worker what requests have for it: the taps and answers of
+ * the phones, the cues of the stage. Requests can't write the room, only ask
+ * its owner.
  */
 final class RoomTasks
 {
@@ -17,7 +18,15 @@ final class RoomTasks
      */
     public function tap(TapBatch $batch): array
     {
-        return $this->send(RoomWorker::PLAY, ['phone' => $batch->phone, 'team' => $batch->team, 'taps' => $batch->taps]);
+        return $this->send(RoomWorker::PLAY, ['type' => 'tap', 'phone' => $batch->phone, 'team' => $batch->team, 'taps' => $batch->taps]);
+    }
+
+    /**
+     * @return array{phase: string}
+     */
+    public function vote(Vote $vote): array
+    {
+        return $this->send(RoomWorker::PLAY, ['type' => 'vote', 'phone' => $vote->phone, 'choices' => $vote->choices]);
     }
 
     /**

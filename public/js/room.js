@@ -43,6 +43,9 @@ const renderers = {
     peakTasks: (element, room) => (element.textContent = number.format(room.peaks.tasks)),
     peakPhones: (element, room) => (element.textContent = number.format(room.peaks.phones)),
     winner: (element, room) => (element.textContent = winner(room)),
+    voters: (element, room) => (element.textContent = number.format(room.poll.voters)),
+    votersLine: (element, room) => (element.textContent = room.poll.voters ? `${number.format(room.poll.voters)} of you answered.` : ''),
+    answer: (element, room) => (element.textContent = room.poll.voters ? `${Math.round((100 * room.poll.answers[+element.dataset.option]) / room.poll.voters)}%` : ''),
     restarts: (element, room) => (element.textContent = room.restarts ? `Scores kept through ${room.restarts} ${1 === room.restarts ? 'deploy' : 'deploys'}.` : ''),
     teams(element, room) {
         const best = Math.max(1, ...room.teams.map((team) => team.score));

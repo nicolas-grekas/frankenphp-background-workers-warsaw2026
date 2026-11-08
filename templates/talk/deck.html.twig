@@ -30,7 +30,7 @@
      data-room-url="{{ path('room') }}"
      data-analyze="{{ path('analyze') }}"
      data-restart="{{ path('workers_restart') }}"
-     data-stage="{{ {race: path('stage', {action: 'race'}), lobby: path('stage', {action: 'lobby'})}|json_encode }}"
+     data-stage="{{ ['race', 'lobby', 'poll', 'lights']|reduce((urls, action) => urls|merge({(action): path('stage', {action: action})}), {})|json_encode }}"
      data-probe="{{ path('talk_probe') }}"
      data-threads="{{ path('talk_threads') }}"
      data-xray="{{ path('talk_xray') }}">

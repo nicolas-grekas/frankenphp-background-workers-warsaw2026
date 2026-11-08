@@ -12,9 +12,9 @@ use Symfony\Contracts\HttpClient\HttpClientInterface;
 use Symfony\Contracts\HttpClient\ResponseInterface;
 
 /**
- * Phones that aren't there: they say hello, pick a team and tap during the
- * races, like the room would. To rehearse the talk, to load the server, and
- * as the fallback when the network of the room fails.
+ * Phones that aren't there: they say hello, answer the poll, pick a team and
+ * tap during the races, like the room would. To rehearse the talk, to load the
+ * server, and as the fallback when the network of the room fails.
  */
 #[AsCommand('app:audience:simulate', 'Simulates phones playing the race')]
 final class SimulateAudienceCommand
@@ -30,7 +30,7 @@ final class SimulateAudienceCommand
         $teams = \count($client->request('GET', $url.'/room.json')->toArray()['teams']);
         $fleet = [];
         for ($i = 0; $i < $phones; ++$i) {
-            $fleet[] = ['phone' => 'sim-'.bin2hex(random_bytes(6)), 'team' => $i % $teams, 'carry' => 0.0, 'hello' => $i % 20];
+            $fleet[] = ['phone' => 'sim-'.bin2hex(random_bytes(6)), 'team' => $i % $teams, 'carry' => 0.0, 'hello' => $i % 20, 'voted' => false];
         }
 
         $io->writeln(\sprintf('%d phones on %s, %.1f taps/s each during races. Ctrl+C to stop.', $phones, $url, $taps));
@@ -55,6 +55,16 @@ final class SimulateAudienceCommand
             $racing = $room && 'race' === $room['phase'] && $now >= $room['startsAt'] && $now < $room['endsAt'];
 
             foreach ($fleet as &$phone) {
+                // answers the poll once, a few seconds after it opens
+                $polling = $room && 'poll' === $room['phase'];
+                if ($polling && !$phone['voted'] && lcg_value() < 0.05) {
+                    $choices = array_keys(array_filter([0.45, 0.7, 0.4, 0.5, 0.1], static fn (float $odds): bool => lcg_value() < $odds));
+                    $pending[] = $client->request('POST', $url.'/play/vote', ['json' => ['phone' => $phone['phone'], 'choices' => $choices]]);
+                    ++$stats['sent'];
+                }
+                $phone['voted'] = $polling && ($phone['voted'] || isset($choices));
+                unset($choices);
+
                 $count = 0;
                 if ($racing) {
                     $phone['carry'] += $taps / 4 * (0.5 + lcg_value());

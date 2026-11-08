@@ -2,6 +2,7 @@
 
 namespace App\Room;
 
+use App\Wiki\Firehose;
 use App\Worker\BackgroundWorker;
 use FrankenPHP\ReceivedTaskHandle;
 use FrankenPHP\WorkerHandle;
@@ -9,10 +10,10 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 
 /**
- * The background worker of the audience: phones send their taps as tasks, the
- * deck sends the stage's, and it publishes the room four times a second, as
- * the "room" vars and to the Mercure hub. One thread owns the scores: no
- * lock, no Redis.
+ * The background worker of the audience: phones send their taps and answers
+ * as tasks, the deck sends the stage's, and it publishes the room four times a
+ * second, as the "room" vars and to the Mercure hub. One thread owns the
+ * scores: no lock, no Redis.
  */
 #[AsTaggedItem('room')]
 final class RoomWorker implements BackgroundWorker
@@ -26,12 +27,18 @@ final class RoomWorker implements BackgroundWorker
     /** What the deck subscribes to: the whole snapshot */
     public const SCREEN_TOPIC = 'room/screen';
 
+    /** @var array{run: string, total: int}|null The changes of Wikipedia counted last */
+    private ?array $counted = null;
+
     /**
      * @param list<array{name: string, color: string}> $teams
+     * @param list<string>                             $options The answers of the poll
      */
     public function __construct(
         #[Autowire('%app.room_teams%')]
         private readonly array $teams,
+        #[Autowire('%app.room_poll%')]
+        private readonly array $options,
     ) {
     }
 
@@ -53,6 +60,7 @@ final class RoomWorker implements BackgroundWorker
 
             if (($now = microtime(true)) >= $next) {
                 $room->tick($now);
+                $this->countChanges($room);
                 $this->publish($handle, $room, $run);
                 $next = max($next + $every, $now);
             }
@@ -74,10 +82,36 @@ final class RoomWorker implements BackgroundWorker
             $snapshot = frankenphp_get_vars(self::VARS);
         } catch (\LogicException) {
             // the first run: nothing published yet
-            return new Room($this->teams);
+            return new Room($this->teams, $this->options);
         }
 
-        return Room::fromSnapshot($snapshot, $this->teams);
+        try {
+            return Room::fromSnapshot($snapshot, $this->teams, $this->options);
+        } catch (\Throwable) {
+            // the snapshot of a version of this code that remembered less
+            return new Room($this->teams, $this->options);
+        }
+    }
+
+    /**
+     * While the phones light up, the changes of Wikipedia since the last
+     * quarter of a second, read from the vars of the firehose.
+     */
+    private function countChanges(Room $room): void
+    {
+        if ('lights' !== $room->phase()) {
+            $this->counted = null;
+
+            return;
+        }
+
+        $wiki = frankenphp_get_vars(Firehose::VARS);
+        $changes = null !== $this->counted && $this->counted['run'] === $wiki['run'] ? max(0, $wiki['total'] - $this->counted['total']) : 0;
+        $this->counted = ['run' => $wiki['run'], 'total' => $wiki['total']];
+
+        // the last minute tells humans from bots
+        $humans = (int) round($changes * $wiki['humans'] / max(1, $wiki['humans'] + $wiki['bots']));
+        $room->changes($humans, $changes - $humans);
     }
 
     private function handle(Room $room, ReceivedTaskHandle $task): void
@@ -85,6 +119,13 @@ final class RoomWorker implements BackgroundWorker
         $room->countTask();
         $payload = $task->getPayload();
         $now = microtime(true);
+
+        if (self::PLAY === $task->getNamespace() && 'vote' === $payload['type']) {
+            $room->vote($payload['phone'], $payload['choices']);
+            $task->complete(['phase' => $room->phase()]);
+
+            return;
+        }
 
         if (self::PLAY === $task->getNamespace()) {
             $taps = $room->tap($payload['phone'], $payload['team'], $payload['taps'], $now);
@@ -96,6 +137,8 @@ final class RoomWorker implements BackgroundWorker
         match ($payload['action']) {
             'race' => $room->start($now, $payload['seconds']),
             'lobby' => $room->lobby(),
+            'poll' => $room->poll(),
+            'lights' => $room->lights(),
             default => null,
         };
         $task->complete(['phase' => $room->phase()]);
@@ -108,7 +151,7 @@ final class RoomWorker implements BackgroundWorker
 
         try {
             mercure_publish(self::TOPIC, json_encode(Room::forPhones($snapshot), \JSON_THROW_ON_ERROR), type: 'room');
-            mercure_publish(self::SCREEN_TOPIC, json_encode($snapshot, \JSON_THROW_ON_ERROR), type: 'room');
+            mercure_publish(self::SCREEN_TOPIC, json_encode(Room::forScreen($snapshot), \JSON_THROW_ON_ERROR), type: 'room');
         } catch (\RuntimeException) {
             // no hub: phones and the deck poll /room.json instead
         }

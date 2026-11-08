@@ -44,4 +44,19 @@ final class PlayControllerTest extends WebTestCase
             $this->assertResponseStatusCodeSame(422, json_encode($batch));
         }
     }
+
+    public function testInvalidAnswersAreRefused()
+    {
+        $client = static::createClient();
+
+        foreach ([
+            ['phone' => '', 'choices' => [0]],
+            ['phone' => 'a', 'choices' => [16]],
+            ['phone' => 'a', 'choices' => [1, 1]],
+            ['phone' => 'a', 'choices' => ['1']],
+        ] as $vote) {
+            $client->jsonRequest('POST', '/play/vote', $vote);
+            $this->assertResponseStatusCodeSame(422, json_encode($vote));
+        }
+    }
 }

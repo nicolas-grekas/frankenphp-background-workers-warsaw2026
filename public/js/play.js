@@ -1,5 +1,6 @@
-// The phone side of the race: taps are counted here and sent four times a
-// second, a hello every 5 seconds otherwise; the room comes from the hub.
+// The phone side of the room: the poll, the race, the lights. Taps are counted
+// here and sent four times a second, a hello every 5 seconds otherwise; the
+// room comes from the hub.
 const root = document.getElementById('play');
 const number = new Intl.NumberFormat('en');
 
@@ -28,6 +29,7 @@ const all = (name) => root.querySelectorAll(`[data-play="${name}"]`);
 const set = (name, text) => all(name).forEach((element) => (element.textContent = text));
 
 function screen() {
+    if ('poll' === room.phase || 'lights' === room.phase) return room.phase;
     if (null === team || !room.teams[team]) return 'teams';
     if ('race' === room.phase) {
         if (serverNow() < room.startsAt) return 'countdown';
@@ -42,6 +44,9 @@ function screen() {
 function draw() {
     const current = screen();
     for (const section of root.querySelectorAll('[data-screen]')) section.hidden = section.dataset.screen !== current;
+    root.classList.toggle('lights', 'lights' === current);
+    set('title', 'poll' === current ? 'Quick question' : 'Out-edit Wikipedia');
+    all('footer').forEach((element) => (element.hidden = !['race', 'over'].includes(current)));
 
     set('phones', number.format(room.phones));
     set('phones-word', 1 === room.phones ? 'phone' : 'phones');
@@ -78,7 +83,23 @@ function update(snapshot) {
         counted = pending = score = 0;
     }
     room = snapshot;
+    if ('lights' === room.phase) light(room.lights);
     draw();
+}
+
+// lights up now and then, with the changes of the last quarter of a second:
+// a gentle fade, never more than once in 2 seconds
+let lit = 0;
+function light({ humans, bots }) {
+    const changes = humans + bots;
+    if (!changes || Date.now() - lit < 2000 || Math.random() > Math.min(0.5, changes * 0.004)) return;
+    lit = Date.now();
+    for (const element of all('light')) {
+        element.style.setProperty('--light', Math.random() * changes < humans ? '#4cc9f0' : '#b388ff');
+        element.classList.remove('on');
+        void element.offsetWidth;
+        element.classList.add('on');
+    }
 }
 
 async function flush() {
@@ -125,6 +146,22 @@ root.addEventListener('pointerdown', (event) => {
     button.classList.add('hit');
     setTimeout(() => button.classList.remove('hit'), 60);
     draw();
+});
+
+root.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    stayAwake();
+    const choices = [...event.target.querySelectorAll('input:checked')].map((input) => +input.value);
+    try {
+        const response = await fetch(root.dataset.vote, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ phone: storage.phone, choices }),
+        });
+        all('thanks').forEach((element) => (element.hidden = !response.ok));
+    } catch {
+        // the button is still there
+    }
 });
 
 root.addEventListener('click', (event) => {

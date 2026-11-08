@@ -18,6 +18,14 @@ parameters:
         - { name: Orange, color: '#ff8a3d' }
         - { name: Blue, color: '#4cc9f0' }
         - { name: Green, color: '#3ddc97' }
+    # the answers to "How would you build this today?", in the order of the
+    # nodes of the sprawl slide they light up
+    app.room_poll:
+        - 'Supervisor or systemd, for a script that runs forever'
+        - 'Redis, Memcached or APCu'
+        - 'Mercure, or a websocket server'
+        - 'A queue and its consumers'
+        - 'Something else'
 
 services:
     # default configuration for services in *this* file
