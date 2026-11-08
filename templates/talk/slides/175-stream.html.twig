@@ -1,0 +1,22 @@
+{% block slide %}
+<h2>…on a stream, with a timeout</h2>
+{% apply highlight('php') %}
+$client = new EventSourceHttpClient($this->httpClient);
+$source = $client->connect('https://stream.wikimedia.org/v2/stream/recentchange');
+
+foreach ($client->stream($source, 0.25) as $chunk) {
+    // a ServerSentEvent per change,
+    // a timeout chunk after a quarter of a second without one
+}
+{% endapply %}
+<ul class="points small" style="margin-top: 44px">
+    <li class="step">Symfony's HttpClient: it reconnects, and resumes from the last event</li>
+    <li class="step">No event loop, no fiber: plain PHP, blocking where it waits</li>
+    <li class="step">Prefer an event loop? The handle is a stream: Revolt, amphp, ReactPHP, <code>stream_select()</code>, or an <code>Io\Poll\Handle</code> on PHP 8.6</li>
+</ul>
+{% endblock %}
+
+{% block notes %}
+<p>Symfony's EventSourceHttpClient reads the server-sent events of Wikimedia, and yields a timeout chunk when nothing came for a quarter of a second: that's the clock of the worker.</p>
+<p>The analyzer pool does the opposite: it waits on its handle with stream_select(). Both are plain PHP.</p>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% block layout %}live{% endblock %}
+
+{% block slide %}
+<h2>Deploy without forgetting</h2>
+<div class="cols">
+    <div>
+        <p>Worker run <code data-live="run" style="font-size: 1.4em"></code> <span data-live="status" class="pill off"></span></p>
+        <p class="muted"><strong data-live="since-load">0</strong> changes since the talk started</p>
+        <p><button type="button" data-restart-button>Restart workers</button></p>
+    </div>
+    <ul class="points small">
+        <li>Workers are drained: <code>tick()</code> returns false</li>
+        <li>The event loop stops, the script ends, a new run starts</li>
+        <li>Readers keep the last snapshot meanwhile</li>
+    </ul>
+</div>
+{% endblock %}
+
+{% block notes %}
+<p>This is what a deploy does. Click, and watch the run id.</p>
+<p>The page never goes blank: every request keeps reading the last snapshot until the new run publishes.</p>
+{% endblock %}

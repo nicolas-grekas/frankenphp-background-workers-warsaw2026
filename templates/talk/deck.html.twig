@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}The PHP runtime I want to see{% endblock %}
+
+{% block stylesheets %}
+    {{ parent() }}
+    <link rel="stylesheet" href="{{ asset('talk.css') }}">
+{% endblock %}
+
+{% block javascripts %}
+    <script type="module" src="{{ asset('js/talk.js') }}"></script>
+{% endblock %}
+
+{% macro stage(slides) %}
+    <div class="stage">
+        {% for slide in slides %}
+            <section class="slide {{ slide.layout ?: 'default' }}" data-name="{{ slide.name }}">
+                {{ slide.html|raw }}
+                <template class="notes">{{ slide.notes|raw }}</template>
+            </section>
+        {% endfor %}
+    </div>
+{% endmacro %}
+
+{% block body %}
+<script>document.body.classList.add('{{ presenter ? 'presenter' : 'talk' }}')</script>
+<div id="deck"
+     data-hub="/.well-known/mercure?match={{ topic|url_encode }}"
+     data-stats="{{ path('stats') }}"
+     data-analyze="{{ path('analyze') }}"
+     data-restart="{{ path('workers_restart') }}"
+     data-probe="{{ path('talk_probe') }}"
+     data-threads="{{ path('talk_threads') }}">
+    {% if presenter %}
+        <div class="presenter-grid">
+            <div class="now"><span class="label">Now</span>{{ _self.stage(slides) }}</div>
+            <div class="next"><span class="label">Next</span>{{ _self.stage(slides) }}</div>
+            <div>
+                <div class="clock" data-clock>
+                    <strong data-elapsed>0:00</strong>
+                    <span data-slide-number></span>
+                    <span data-time></span>
+                </div>
+                <div class="speaker-notes"></div>
+            </div>
+        </div>
+    {% else %}
+        <div class="viewport">
+            {{ _self.stage(slides) }}
+            <div class="progressbar"></div>
+        </div>
+        <div id="toast" class="toast" hidden></div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% block layout %}listing{% endblock %}
+
+{% block slide %}
+<h2>Wait: hand work to a pool</h2>
+{{ snippet('src/Wiki/PageAnalysis.php', 'follow', '5-8,11-13') }}
+<p class="caption">The constructor waits for a thread to pick the task up: <strong>backpressure, not an unbounded queue.</strong></p>
+{% endblock %}
+
+{% block notes %}
+<p>A request sends a task to the workers declaring that namespace. The constructor returns once a thread picked it up, or throws on timeout: a busy pool pushes back.</p>
+<p>Then read() gives each update the worker sends, and null once the task is complete.</p>
+{% endblock %}

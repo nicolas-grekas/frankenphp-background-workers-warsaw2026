@@ -1,0 +1,19 @@
+{% block slide %}
+<h2>A background worker: PHP outside of HTTP</h2>
+<div class="cols">
+    <div class="big-code">{{ snippet('Caddyfile', '@name firehose') }}</div>
+    <ul class="points small">
+        <li class="step">Long-running PHP, on its own thread</li>
+        <li class="step">Same binary, same config, same code base</li>
+        <li class="step">It publishes data, requests read it</li>
+        <li class="step">Restarted with the others, on deploy</li>
+    </ul>
+</div>
+<p class="caption">php/frankenphp <strong>#2617</strong> background workers, <strong>#2635</strong> shared vars, <strong>#2636</strong> tasks</p>
+{% endblock %}
+
+{% block notes %}
+<p>I've spent the last months adding background workers to FrankenPHP. Three pull requests, under review.</p>
+<p>This is the whole configuration of the worker that feeds this deck: a file, a name, background, and the vars it publishes.</p>
+<p>Both background workers of this app share one entry script: it boots the Symfony kernel and runs the service named after the worker.</p>
+{% endblock %}

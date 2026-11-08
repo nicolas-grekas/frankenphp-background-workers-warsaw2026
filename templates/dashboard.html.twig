@@ -1,0 +1,102 @@
+{% extends 'base.html.twig' %}
+
+{% block javascripts %}
+    <script type="module" src="{{ asset('js/dashboard.js') }}"></script>
+{% endblock %}
+
+{% block body %}
+<main id="app"
+      data-snapshot="{{ snapshot|json_encode }}"
+      data-hub="/.well-known/mercure?match={{ topic|url_encode }}"
+      data-stats="{{ path('stats') }}"
+      data-analyze="{{ path('analyze') }}"
+      data-restart="{{ path('workers_restart') }}">
+
+    <header class="top">
+        <div>
+            <h1>Wikipedia, live</h1>
+            <p class="lede">Every change on every Wikimedia wiki, aggregated by a PHP background worker and pushed to this page.</p>
+        </div>
+        <div class="status">
+            <span data-live="status" class="pill {{ snapshot.connected ? 'on' : 'off' }}">{{ snapshot.connected ? 'live' : 'connecting' }}</span>
+            <span class="meta">worker run <code data-live="run">{{ snapshot.run }}</code></span>
+            <span class="meta">first paint read the snapshot in <strong>{{ read_in|number_format(1) }} µs</strong></span>
+            <button id="restart" type="button">Restart workers</button>
+        </div>
+    </header>
+
+    <section class="tiles">
+        <article class="tile">
+            <h2>Changes per second</h2>
+            <div class="big" data-live="rate">{{ snapshot.rate|number_format(1) }}</div>
+            <svg data-live="timeline" class="spark" aria-hidden="true"></svg>
+            <p class="note">last 60 seconds</p>
+        </article>
+        <article class="tile">
+            <h2>Changes this run</h2>
+            <div class="big" data-live="total">{{ snapshot.total|number_format }}</div>
+            <p class="note">since the worker started, <span data-live="uptime"></span></p>
+        </article>
+        <article class="tile">
+            <h2>Humans and bots</h2>
+            <div class="split"><span data-live="humans-bar" class="humans"></span><span data-live="bots-bar" class="bots"></span></div>
+            <p class="legend"><span class="dot humans"></span><span data-live="humans">{{ snapshot.humans }}</span> humans <span class="dot bots"></span><span data-live="bots">{{ snapshot.bots }}</span> bots</p>
+            <p class="note">last minute</p>
+        </article>
+        <article class="tile">
+            <h2>What changes</h2>
+            <ul data-live="types" class="types"></ul>
+            <p class="note">last minute</p>
+        </article>
+    </section>
+
+    <section class="grid">
+        <article class="card">
+            <h2>Busiest wikis <small>last minute</small></h2>
+            <ol data-live="sites" class="bars"></ol>
+        </article>
+        <article class="card">
+            <h2>What people edit on Wikipedia <small>last 5 minutes, click to analyze</small></h2>
+            <ol data-live="hot" class="list"></ol>
+        </article>
+        <article class="card">
+            <h2>Biggest human changes <small>last 5 minutes</small></h2>
+            <ol data-live="biggest" class="list"></ol>
+        </article>
+        <article class="card">
+            <h2>As it happens</h2>
+            <ol data-live="ticker" class="list ticker"></ol>
+        </article>
+    </section>
+
+    <footer class="how">
+        <div>
+            <h3>One worker, the whole firehose</h3>
+            <p>A background worker keeps Wikimedia's event stream open with Symfony's HttpClient, and aggregates every change in its own memory.</p>
+        </div>
+        <div>
+            <h3>Shared vars, read from memory</h3>
+            <p>Four times a second it publishes a snapshot with <code>setVars()</code>: Symfony reads it with <code>frankenphp_get_vars()</code>, Mercure pushes it here.</p>
+        </div>
+        <div>
+            <h3>Tasks, streamed back</h3>
+            <p>Analyzing a page sends a task to a pool of 4 threads; the request streams its progress as server-sent events.</p>
+        </div>
+        <div>
+            <h3>No Redis, no queue, no Node</h3>
+            <p>One FrankenPHP binary. Metrics on <a href="http://localhost:2019/metrics">:2019/metrics</a>, the talk on <a href="{{ path('talk') }}">/talk</a>.</p>
+        </div>
+    </footer>
+
+    <aside id="drawer" class="drawer" hidden>
+        <button type="button" class="close" aria-label="Close">×</button>
+        <h2 data-analysis="title"></h2>
+        <p class="meta"><a data-analysis="link" target="_blank" rel="noopener"></a></p>
+        <div class="progress"><span data-analysis="bar"></span></div>
+        <p data-analysis="step" class="meta"></p>
+        <div data-analysis="report"></div>
+    </aside>
+
+    <div id="toast" class="toast" hidden></div>
+</main>
+{% endblock %}

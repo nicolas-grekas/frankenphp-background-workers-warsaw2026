@@ -1,0 +1,21 @@
+{% block slide %}
+<h2>Worker mode keeps the contract</h2>
+{% apply highlight('php') %}
+$kernel = new Kernel('prod', false);
+
+while (frankenphp_handle_request(function () use ($kernel) {
+    // clean superglobals, a new Request, services reset
+    $response = $kernel->handle($request = Request::createFromGlobals());
+    $response->send();
+    $kernel->terminate($request, $response);
+})) {
+    gc_collect_cycles();
+}
+{% endapply %}
+<p class="caption">Boot once, then serve. <strong>Each request still forgets.</strong> Symfony's runtime does this for you.</p>
+{% endblock %}
+
+{% block notes %}
+<p>Worker mode is about speed: the kernel stays in memory, the container is built once.</p>
+<p>But the contract doesn't move. ResetInterface puts services back in a clean state between requests, and a request still can't rely on what the previous one left behind.</p>
+{% endblock %}

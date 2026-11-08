@@ -1,0 +1,17 @@
+{% block layout %}title{% endblock %}
+
+{% block slide %}
+<p class="kicker">SymfonyCon Warsaw 2026</p>
+<h1>The PHP runtime<br>I want to see</h1>
+<p class="byline">Nicolas Grekas</p>
+<div class="strip">
+    <span data-live="status" class="pill off">connecting</span>
+    <span><strong data-live="since-load">0</strong> changes on Wikimedia wikis since this slide appeared</span>
+    <span><strong data-live="rate">0</strong> per second</span>
+</div>
+{% endblock %}
+
+{% block notes %}
+<p>This deck is a Symfony app, served by FrankenPHP from this laptop.</p>
+<p>The counter at the bottom is real: a PHP worker reads every change made to any Wikimedia wiki, right now, and it started counting when this slide appeared. Keep an eye on it.</p>
+{% endblock %}

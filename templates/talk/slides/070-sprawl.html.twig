@@ -1,0 +1,25 @@
+{% block slide %}
+<h2>So we built around the runtime</h2>
+<div class="sprawl">
+    <svg aria-hidden="true">
+        <line x1="50%" y1="50%" x2="18%" y2="18%"/>
+        <line x1="50%" y1="50%" x2="80%" y2="18%"/>
+        <line x1="50%" y1="50%" x2="18%" y2="82%"/>
+        <line x1="50%" y1="50%" x2="80%" y2="82%"/>
+        <line x1="50%" y1="50%" x2="50%" y2="8%"/>
+    </svg>
+    <div class="node core" style="left: 50%; top: 50%">php-fpm</div>
+    <div class="node" style="left: 50%; top: 8%">nginx</div>
+    <div class="node step" style="left: 18%; top: 18%"><small>wait</small>cron</div>
+    <div class="node step" style="left: 80%; top: 18%"><small>watch</small>supervisord + messenger:consume</div>
+    <div class="node step" style="left: 18%; top: 82%"><small>remember</small>Redis, APCu, TTLs</div>
+    <div class="node step" style="left: 80%; top: 82%"><small>push</small>a Node server for websockets</div>
+</div>
+<p class="caption step">One missing capability. <strong>Five moving parts.</strong></p>
+{% endblock %}
+
+{% block notes %}
+<p>Look at a typical PHP app in production.</p>
+<p>Cron for what has to wait. Supervisor and consumers for what has to watch. Redis keys and TTLs for what has to remember. Often a Node process for real-time.</p>
+<p>Each one has its own configuration, its own deployment, its own monitoring, and its own way to fail at 3am.</p>
+{% endblock %}

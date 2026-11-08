@@ -1,0 +1,14 @@
+{% block slide %}
+<h2>What waiting costs</h2>
+<ul class="points">
+    <li class="step">Threads are memory<span class="muted">each worker thread boots its own kernel, and you can see it</span></li>
+    <li class="step">Sixteen updates in flight<span class="muted">then update() waits for the sender to read</span></li>
+    <li class="step">Only complete() completes<span class="muted">a dropped task is an abort, never a silent success</span></li>
+    <li class="step">stream_select() stops at descriptor 1024 before PHP 8.6<span class="muted">read() and Io\Poll don't</span></li>
+</ul>
+{% endblock %}
+
+{% block notes %}
+<p>Tasks are not a message broker. They're a way to hand work to warm threads and get the result streamed back, with backpressure built in.</p>
+<p>Anything that must survive a restart still belongs in a real queue.</p>
+{% endblock %}

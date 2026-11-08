@@ -1,0 +1,19 @@
+{% block layout %}live{% endblock %}
+
+{% block slide %}
+<h2>Tasks, live: click a page</h2>
+<div class="cols" style="grid-template-columns: 1fr 1.1fr">
+    <ol data-live="hot" data-limit="7" class="list"></ol>
+    <div class="panel" data-analysis-panel>
+        <h2 data-analysis="title">…</h2>
+        <div class="progress"><span data-analysis="bar"></span></div>
+        <p data-analysis="step" class="meta">Pick a page on the left: a thread of the analyzer pool fetches its history and its audience.</p>
+        <div data-analysis="report"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block notes %}
+<p>Each click is a request: it sends a task, one of the four analyzer threads picks it up, and the request streams the progress back as server-sent events.</p>
+<p>The thread id tells which one did the work.</p>
+{% endblock %}

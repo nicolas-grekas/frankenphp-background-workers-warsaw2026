@@ -1,0 +1,22 @@
+{% block slide %}
+<h2>The loop</h2>
+{% apply highlight('php', '1,4,7') %}
+$handle = new FrankenPHP\WorkerHandle();
+// boot the kernel, open connections, warm caches...
+
+while ($handle->tick()) {
+    // wait on $handle and on whatever else, then work
+}
+// drained: a restart, a deploy, the shutdown
+{% endapply %}
+<ul class="points small" style="margin-top: 40px">
+    <li class="step"><code>tick()</code> is to background workers what <code>frankenphp_handle_request()</code> is to HTTP workers</li>
+    <li class="step">The first <code>tick()</code> marks the worker ready: the server starts once it's there</li>
+    <li class="step">A crash restarts it, with a backoff; a boot that never ticks fails the start</li>
+</ul>
+{% endblock %}
+
+{% block notes %}
+<p>The contract is one method. tick() returns false when FrankenPHP wants the script to end: a restart, a deploy, the shutdown.</p>
+<p>The handle is something to wait on: FrankenPHP writes to it when it needs the script's attention.</p>
+{% endblock %}

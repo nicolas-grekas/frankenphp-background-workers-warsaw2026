@@ -1,0 +1,19 @@
+{% block layout %}live{% endblock %}
+
+{% block slide %}
+<h2>Right now, in this process</h2>
+<div class="live-grid">
+    <div>
+        <div class="hero-number" data-live="rate">0</div>
+        <p class="muted">changes per second, on all Wikimedia wikis</p>
+        <svg data-live="timeline" class="spark" aria-hidden="true"></svg>
+        <p class="small muted"><strong data-live="since-load">0</strong> since the talk started, worker run <code data-live="run"></code> <span data-live="status" class="pill off"></span></p>
+    </div>
+    <ol data-live="ticker" data-limit="9" class="list ticker"></ol>
+</div>
+{% endblock %}
+
+{% block notes %}
+<p>This is the worker that was counting on the first slide. It's been reading Wikimedia's EventStreams since I started the server.</p>
+<p>Every change of every wiki, around 30 to 40 a second, goes through PHP code on this laptop.</p>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% block slide %}
+<h2>That's why PHP took over the web</h2>
+<div class="cols" style="--cols: 3">
+    <div class="box step"><h3>Simple</h3><p>Nothing to clean up: the next request starts fresh.</p></div>
+    <div class="box step"><h3>Robust</h3><p>A leak, a fatal error, a crash: gone with the request.</p></div>
+    <div class="box step"><h3>Easy to deploy</h3><p>Copy the files. The next request runs the new code.</p></div>
+</div>
+{% endblock %}
+
+{% block notes %}
+<p>This model is the reason PHP is easy to learn, hard to break and trivial to host.</p>
+<p>Shared-nothing is a feature: nobody has to think about state that outlives a request.</p>
+{% endblock %}

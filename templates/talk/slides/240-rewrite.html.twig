@@ -1,0 +1,20 @@
+{% block slide %}
+<h2>Why this one becomes normal</h2>
+<div class="vs">
+    <div class="box step">
+        <h3>Runtimes that ask for a rewrite</h3>
+        <ul><li>async all the way down</li><li>no blocking I/O, no globals</li><li>new libraries for everything</li></ul>
+        <p class="verdict">Brilliant, and niche.</p>
+    </div>
+    <div class="box ours step">
+        <h3>This one</h3>
+        <ul><li>requests still forget</li><li>workers are opt-in, one file at a time</li><li>same kernel, same services, same code</li></ul>
+        <p class="verdict">Your app, plus something beside it.</p>
+    </div>
+</div>
+{% endblock %}
+
+{% block notes %}
+<p>Async runtimes are impressive engineering. But they ask the whole ecosystem to change before your app can use them, and that's why they stay niche.</p>
+<p>This asks one file to change. The background workers in this deck boot the same Symfony kernel as the pages.</p>
+{% endblock %}

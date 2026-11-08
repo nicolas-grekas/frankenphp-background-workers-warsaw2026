@@ -1,0 +1,12 @@
+{% block layout %}listing{% endblock %}
+
+{% block slide %}
+<h2>…and the pool takes it</h2>
+{{ snippet('src/Wiki/AnalyzerWorker.php', 'run', '6,12-14') }}
+<p class="caption">Then <code>$task->update()</code> streams progress back and <code>$task->complete()</code> ends it: <strong>both return false once the sender left.</strong></p>
+{% endblock %}
+
+{% block notes %}
+<p>The worker side is the same loop as before. Each task wakes one thread; receive() hands it over, or null when a sibling thread was faster.</p>
+<p>When the browser goes away, the sender drops its handle, update() returns false, and the analysis stops.</p>
+{% endblock %}

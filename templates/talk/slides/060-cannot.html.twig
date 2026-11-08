@@ -1,0 +1,11 @@
+{% block layout %}statement{% endblock %}
+
+{% block slide %}
+<p class="big">Nothing can <span class="step accent">wait,</span> <span class="step accent">watch,</span><br><span class="step">or <span class="accent">remember</span></span> between requests.</p>
+{% endblock %}
+
+{% block notes %}
+<p>Here is the problem.</p>
+<p>Wait: run something later, or every minute. Watch: keep a connection open to something that pushes data at you. Remember: keep data warm, ready for the next request.</p>
+<p>None of that fits in a request that forgets everything.</p>
+{% endblock %}

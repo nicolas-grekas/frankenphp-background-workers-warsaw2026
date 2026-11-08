@@ -1,0 +1,20 @@
+{% block slide %}
+<h2>Remember: publish, then read</h2>
+{% apply highlight('php', '2,5') %}
+// the background worker, four times a second
+$handle->setVars('wiki', $stats->snapshot(microtime(true)));
+
+// any request, any worker, any time
+$snapshot = frankenphp_get_vars('wiki');
+{% endapply %}
+<ul class="points small" style="margin-top: 48px">
+    <li class="step">Your controllers don't change: <strong>a function that returns an array</strong></li>
+    <li class="step">The same snapshot goes to the Mercure hub built into FrankenPHP: that's how this page updates</li>
+</ul>
+<p class="caption">src/Wiki/Firehose.php, src/Wiki/LiveStats.php</p>
+{% endblock %}
+
+{% block notes %}
+<p>The worker publishes a snapshot with setVars(), four times a second. Any request, any HTTP worker, any other background worker, reads it with frankenphp_get_vars().</p>
+<p>A namespace is declared once, in the Caddyfile, and resolved within the php_server first, then among global workers.</p>
+{% endblock %}

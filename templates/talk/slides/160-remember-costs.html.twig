@@ -1,0 +1,14 @@
+{% block slide %}
+<h2>What remembering costs</h2>
+<ul class="points">
+    <li class="step">A copy on every read<span class="muted">tens of µs for a few KB; a per-thread cache gets it to ~170 ns, next</span></li>
+    <li class="step">One writer per namespace<span class="muted">a worker that publishes runs a single thread</span></li>
+    <li class="step">Data only<span class="muted">null, scalars, arrays and enums, no bigger than memory_limit</span></li>
+    <li class="step">Memory, not storage<span class="muted">a crashed worker rebuilds what it knew; readers keep the last snapshot meanwhile</span></li>
+</ul>
+{% endblock %}
+
+{% block notes %}
+<p>What each step really costs, as promised.</p>
+<p>The copy is the price of isolation: readers never share memory with the writer. A per-thread cache of that copy is the obvious follow-up, it's prototyped.</p>
+{% endblock %}

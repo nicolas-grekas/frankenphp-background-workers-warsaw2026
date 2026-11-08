@@ -1,0 +1,46 @@
+{
+	admin localhost:2019
+	metrics
+	frankenphp
+	# open dashboards keep their event streams: don't wait for them on Ctrl+C
+	grace_period 3s
+}
+
+http://localhost:8080 {
+	# browsers subscribe without a token, the firehose publishes in-process
+	mercure {
+		anonymous
+	}
+
+	# the deck gets edited while rehearsing: browsers always revalidate assets
+	@assets path *.js *.css
+	header @assets Cache-Control no-cache
+
+	php_server {
+		root public/
+
+		# Symfony, in worker mode
+		worker {
+			file index.php
+			name symfony
+			num 8
+		}
+
+		# follows Wikimedia's live stream, publishes the "wiki" vars
+		worker {
+			file ../bin/worker.php
+			name firehose
+			background
+			vars wiki
+		}
+
+		# runs the page analyses sent as "wiki.analyze" tasks
+		worker {
+			file ../bin/worker.php
+			name analyzer
+			background
+			num 4
+			tasks wiki.analyze
+		}
+	}
+}

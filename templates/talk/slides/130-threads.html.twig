@@ -1,0 +1,17 @@
+{% block layout %}live{% endblock %}
+
+{% block slide %}
+<h2>One process, many threads</h2>
+<div class="threads" data-threads></div>
+<div class="legend-row">
+    <span><i style="border-color: #4cc9f0"></i><strong data-thread-count="symfony">8</strong> Symfony workers</span>
+    <span><i style="border-color: #b388ff"></i><strong data-thread-count="background">5</strong> background workers: the firehose and 4 analyzers</span>
+    <span><i style="border-color: #232b3b"></i><strong data-thread-count="regular">0</strong> regular threads</span>
+</div>
+<p class="caption">Live, from FrankenPHP's admin API. Busy threads light up.</p>
+{% endblock %}
+
+{% block notes %}
+<p>This is the process serving this deck. Each square is a PHP thread: same binary, isolated memory.</p>
+<p>The Symfony threads serve requests, one thread runs the firehose, four wait for analysis tasks, and the regular threads serve the requests no worker handles.</p>
+{% endblock %}
