@@ -1,0 +1,17 @@
+{% block slide %}
+<h2>Measured against the alternatives</h2>
+<div class="options">
+    <div class="head"><span></span><span>It gives</span><span>It costs</span></div>
+    <div class="step"><b>AOT, JIT</b><span>faster CPU-bound code</span><span>little; requests still forget</span></div>
+    <div class="step"><b>Async runtimes</b><span>concurrency in one process</span><span>non-blocking libraries, no global state</span></div>
+    <div class="step"><b>A rewrite in Go or Rust</b><span>long-lived processes, built in</span><span>a new language, team and ecosystem</span></div>
+    <div class="step"><b>Today's stack</b><span>wait, watch and remember</span><span>a service for each, from day one</span></div>
+    <div class="step ours"><b>Background workers</b><span>wait, watch and remember</span><span>one file, in the server you already run</span></div>
+</div>
+<p class="caption step">The most capability <strong>for the least change.</strong></p>
+{% endblock %}
+
+{% block notes %}
+<p>None of these is a bad idea, and they don't exclude each other: JIT makes the code of a worker faster too, and a background worker can run an event loop. The question is which step gives the most to the most apps, for the least change.</p>
+<p>Async runtimes are impressive engineering, but they ask the ecosystem to change before your app can use them. A rewrite gets you long-lived processes and costs you PHP. Today's stack works, at the price of a service for each capability, whether you need it yet or not.</p>
+{% endblock %}

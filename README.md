@@ -5,7 +5,7 @@ background worker and pushed to the browser. Symfony serves the pages and
 streams Wikimedia's events into the worker, and a pool of background threads
 analyzes pages on demand. The audience plays from their phones, counted by
 another background worker: how much Wikipedia can a room make in a minute?
-One FrankenPHP binary: no Redis, no queue, no Node.
+One FrankenPHP binary runs it all.
 
 The app is also the deck of "The PHP runtime I want to see", SymfonyCon
 Warsaw 2026: the slides are served by the app they talk about, and the live
@@ -55,7 +55,7 @@ while their slide is on screen.
 
 The deck cues the room: a step with `data-cue` starts a race, lights the
 phones up or sends them back to the lobby when the next key shows it. The
-cues take the stage token, as the restart buttons do: set `STAGE_TOKEN` in
+cues take the stage token, as the restart button of the dashboard does: set `STAGE_TOKEN` in
 `.env.local`, then open the deck once as `/talk?stage=<token>`; the browser
 keeps it, for the presenter view, the warmup and the dashboard too.
 
@@ -207,7 +207,7 @@ the one running that request included.
 ## Notes
 
 - No persistence but the record of the room, and no authentication but the
-  stage token, which the restart buttons and the cues of the deck take: the
+  stage token, which the restart button and the cues of the deck take: the
   app faces a room full of developers.
 - The admin API is expected on `localhost:2019`: set `FRANKENPHP_ADMIN_URL`
   when the Caddyfile says otherwise.

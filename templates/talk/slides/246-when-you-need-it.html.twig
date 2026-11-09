@@ -1,0 +1,34 @@
+{% block slide %}
+<h2>Complexity when you need it</h2>
+<div class="stairs">
+    <section class="today">
+        <h3>Today</h3>
+        <div class="stack">
+            <span>a queue + consumers</span>
+            <span>a push server</span>
+            <span>Redis</span>
+            <span>supervisord</span>
+            <span>nginx + php-fpm</span>
+        </div>
+        <p>from day one, even on one server</p>
+    </section>
+    <section class="ours">
+        <h3>With background workers</h3>
+        <ol>
+            <li style="--h: 32%"><div><b>one binary</b><span>wait, watch and remember</span></div></li>
+            <li class="step" style="--h: 55%"><div><b>more nodes</b><span>when traffic or failover asks</span></div></li>
+            <li class="step" style="--h: 78%"><div><b>a shared store</b><span>when nodes must share state</span></div></li>
+            <li class="step" style="--h: 100%"><div><b>a durable queue</b><span>when work must survive a crash</span></div></li>
+        </ol>
+        <p>each step answers a need you have</p>
+    </section>
+</div>
+<p class="caption step">Redis when you need it, <strong>not because PHP forgets.</strong></p>
+{% endblock %}
+
+{% block notes %}
+<p>Today, the first step is the whole staircase: even an app on one server starts with five moving parts, because PHP can't wait, watch or remember.</p>
+<p>With background workers, the first step is one binary. Then each step answers a need: more nodes when traffic or failover asks for them, a shared store when nodes must share state, a durable queue when work must survive a crash. In whatever order your needs come.</p>
+<p>The limits I showed are these steps: vars are memory, not storage, and they live in one process, not across a cluster. When you hit one, you know what to add, and why.</p>
+<p>And when you add the queue, you can keep the supervisor out: its consumer runs as a background worker, stopping when tick() returns false.</p>
+{% endblock %}

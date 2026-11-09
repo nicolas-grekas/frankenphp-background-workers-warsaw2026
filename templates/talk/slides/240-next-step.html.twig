@@ -1,0 +1,19 @@
+{% block slide %}
+<h2>What the next step should be</h2>
+<ul class="points">
+    <li class="step">Small<span class="muted">one function and three classes: that's the whole API, no language change, no RFC</span></li>
+    <li class="step">More with less<span class="muted">wait, watch and remember, without a service for each</span></li>
+    <li class="step">No big bang<span class="muted">from FPM to FrankenPHP unchanged, then worker mode, then one background worker: each step stands on its own</span></li>
+    <li class="step">The model stays<span class="muted">requests still forget; blocking code and today's libraries keep working</span></li>
+    <li class="step">Backed<span class="muted">FrankenPHP is supported by the PHP Foundation</span></li>
+</ul>
+{% endblock %}
+
+{% block notes %}
+<p>That's the bar I set for the next step of the PHP runtime, and why I think background workers clear it.</p>
+<p>Small: one function, frankenphp_get_vars(), and three classes, the worker handle and the two task handles. Nothing changes in the language, there's no RFC to wait for.</p>
+<p>More with less: the three things a request can't do, which needed a service each until now.</p>
+<p>No big bang: you can stop at any step and keep what you gained. Run your app on FrankenPHP as it is, switch to worker mode, then move one cron job or one consumer to a background worker.</p>
+<p>The model stays: requests still forget, everything you know about PHP still holds, and plain blocking code works in a worker.</p>
+<p>And it's not a side project: FrankenPHP is supported by the PHP Foundation. That's the answer to "which runtime should I pick?".</p>
+{% endblock %}

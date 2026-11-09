@@ -3,10 +3,11 @@
 <div class="numbers">
     <div class="step"><strong>6,000</strong><span>requests/s reading live shared state, 8 threads, p99 11 ms</span></div>
     <div class="step"><strong>32,000</strong><span>tasks/s, 8 senders on 8 threads</span></div>
-    <div class="step"><strong>1</strong><span>binary: no Redis, no queue, no Node</span></div>
+    <div class="step"><strong>1</strong><span>process to deploy and watch, until a need asks for more</span></div>
 </div>
 {% endblock %}
 
 {% block notes %}
 <p>Orders of magnitude, not benchmarks. The first number is this app: Symfony rendering pages that read the snapshot, while the firehose keeps going.</p>
+<p>One process, until a need asks for more: that's where I want to take this.</p>
 {% endblock %}

@@ -1,0 +1,26 @@
+{% block slide %}
+<h2>And on three servers?</h2>
+<div class="cluster">
+    <svg aria-hidden="true">
+        <line x1="50%" y1="76%" x2="16.5%" y2="46%"/>
+        <line x1="50%" y1="76%" x2="50%" y2="46%"/>
+        <line x1="50%" y1="76%" x2="83.5%" y2="46%"/>
+    </svg>
+    {% for node in 1..3 %}
+        <div class="node-box"><small>node {{ node }}</small><span class="chip requests">requests</span><span class="chip workers">workers</span></div>
+    {% endfor %}
+    <div class="store">a shared store<small>Redis, Postgres, etcd</small></div>
+</div>
+<ul class="points cluster-points">
+    <li class="step">Same binary, same workers on every node<span class="muted">following a stream, warm indexes, pools: what's local scales with the nodes</span></li>
+    <li class="step">What all nodes share goes to a shared store<span class="muted">that's when Redis earns its place: because of a need, not because PHP forgets</span></li>
+    <li class="step">Each node subscribes, and keeps the answer in vars<span class="muted">no round trip per request, no TTL: the dashboard's snapshot reads in 7 µs from vars, 280 µs from Redis on localhost</span></li>
+</ul>
+{% endblock %}
+
+{% block notes %}
+<p>The question I get every time: "fine for one box, but HA needs three servers". Yes, and nothing here stops you. Every node runs the same binary with the same workers, so what's local stays local and scales with the nodes.</p>
+<p>What all nodes must share goes to a shared store, as today. The difference is that you add it because of a need, not because PHP can't remember anything.</p>
+<p>And clusters get better too. A worker subscribes to Redis, Postgres LISTEN/NOTIFY or etcd, and keeps the answer in vars: requests read memory instead of paying a round trip, and nothing waits for a TTL to expire.</p>
+<p>The numbers were measured on this laptop with the dashboard's snapshot, about 7 KB: Redis GET plus unserialize, 280 µs median, on localhost, the best case. The unserialize alone takes 35 µs, five times the whole read from vars.</p>
+{% endblock %}

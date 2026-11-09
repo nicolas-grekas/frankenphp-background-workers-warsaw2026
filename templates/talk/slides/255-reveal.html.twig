@@ -7,5 +7,5 @@
 
 {% block notes %}
 <p>Back to the dashboard of the start, with the part I hid: how it's built.</p>
-<p>One worker for the whole firehose, vars read from memory, tasks streamed back. No Redis, no queue, no Node: one binary, the one serving these slides.</p>
+<p>One worker for the whole firehose, vars read from memory, tasks streamed back. One process, the one serving these slides, until a need asks for more.</p>
 {% endblock %}

@@ -6,9 +6,9 @@
     <div><strong data-room="peak-rate">0</strong><span>taps per second at the peak, from <b data-room="peak-phones">0</b> phones</span></div>
     <div><strong data-xray-peak="requests">0</strong><span>requests per second at the peak, on 8 threads</span></div>
 </div>
-<p class="caption"><span data-room="result-line"></span> One thread counted it all: no Redis, no lock.</p>
+<p class="caption"><span data-room="result-line"></span> One thread counted it all, in its own memory.</p>
 {% endblock %}
 
 {% block notes %}
-<p>Your numbers, live, and the record. Every tap went through a Symfony controller, then a task to one background worker that owns the count. No Redis, no INCR, no lock: one thread, its memory, and a snapshot four times a second.</p>
+<p>Your numbers, live, and the record. Every tap went through a Symfony controller, then a task to one background worker that owns the count. No lock, no INCR, no round trip: one thread, its memory, and a snapshot four times a second.</p>
 {% endblock %}

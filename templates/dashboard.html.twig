@@ -86,8 +86,8 @@
             <p>Analyzing a page sends a task to a pool of 4 threads; the request streams its progress as server-sent events.</p>
         </div>
         <div>
-            <h3>No Redis, no queue, no Node</h3>
-            <p>One FrankenPHP binary. Metrics on <a href="http://localhost:2019/metrics">:2019/metrics</a>, the talk on <a href="{{ path('talk') }}">/talk</a>.</p>
+            <h3>One process, until you need more</h3>
+            <p>Requests and workers in one FrankenPHP binary; a shared store or a queue join when a need asks for them. Metrics on <a href="http://localhost:2019/metrics">:2019/metrics</a>, the talk on <a href="{{ path('talk') }}">/talk</a>.</p>
         </div>
     </footer>
     {% endif %}
