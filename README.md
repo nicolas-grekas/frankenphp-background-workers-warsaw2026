@@ -91,8 +91,9 @@ gentle, never more than one in 2 seconds per phone.
 
 The phones can't reach `localhost`: run the app where the room can reach it,
 and set `APP_PUBLIC_URL` to the URL printed under the QR code. On a server,
-the same binary and Caddyfile, with the site address set to its domain:
-Caddy gets the certificate. From the laptop, a tunnel works too, but every
+the static binary in `~/Code/frankenphp-bg-playground/dist` (no dependency,
+PHP 8.5.12, see the README there) and the same Caddyfile, with the site
+address set to its domain: Caddy gets the certificate. From the laptop, a tunnel works too, but every
 push to every phone then goes through its uplink. Keep the admin API on
 localhost either way.
 
