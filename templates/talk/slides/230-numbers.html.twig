@@ -1,13 +1,15 @@
 {% block slide %}
-<h2>On this laptop</h2>
-<div class="numbers">
-    <div class="step"><strong>6,000</strong><span>requests/s reading live shared state, 8 threads, p99 11 ms</span></div>
-    <div class="step"><strong>32,000</strong><span>tasks/s, 8 senders on 8 threads</span></div>
+<h2>Orders of magnitude</h2>
+<div class="numbers" style="grid-template-columns: repeat(2, 1fr); row-gap: 64px">
+    <div class="step"><strong>6,000</strong><span>requests/s reading live shared state, 8 threads, p99 11 ms, on this laptop</span></div>
+    <div class="step"><strong>5.5 µs</strong><span>for a task and its answer, about 2 syscalls, on a CI runner with 4 vCPUs</span></div>
+    <div class="step"><strong>110,000</strong><span>tasks/s, 4 senders on 4 threads, same runner</span></div>
     <div class="step"><strong>1</strong><span>process to deploy and watch, until a need asks for more</span></div>
 </div>
 {% endblock %}
 
 {% block notes %}
 <p>Orders of magnitude, not benchmarks. The first number is this app: Symfony rendering pages that read the snapshot, while the firehose keeps going.</p>
+<p>The task numbers come from the benchmark of the pull request, on a GitHub runner with 4 vCPUs: a request hands a task to a worker waiting in receive() and gets the answer back in 5.5 microseconds, with about two syscalls. Before the redesign, it was 31 microseconds and 14 syscalls: a thread watches its mailbox for a moment before going to sleep, since sleeping and waking up was the real cost.</p>
 <p>One process, until a need asks for more: that's where I want to take this.</p>
 {% endblock %}

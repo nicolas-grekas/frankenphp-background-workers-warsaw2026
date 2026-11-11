@@ -16,8 +16,8 @@ final class PageAnalysis
      */
     public function follow(string $domain, string $title): \Generator
     {
-        // waits for a thread of the worker to pick the task up: a busy pool
-        // pushes back here instead of queueing without bounds
+        // queues the task, 16 per thread of the worker: past that it waits for
+        // a place, so a busy pool pushes back instead of queueing without bounds
         $task = new SentTaskHandle(AnalyzerWorker::TASKS, [
             'domain' => $domain,
             'title' => $title,
