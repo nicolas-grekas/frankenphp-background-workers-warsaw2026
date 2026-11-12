@@ -24,13 +24,9 @@ final class AnalyzerWorker implements BackgroundWorker
     public function run(WorkerHandle $handle): void
     {
         $thread = bin2hex(random_bytes(2));
-        $stream = $handle->getStream();
 
-        while ($handle->tick()) {
-            $read = [$stream];
-            $write = $except = null;
-            stream_select($read, $write, $except, null);
-
+        // waits for a task, or for the drain, which makes tick() return false
+        while ($handle->tick(null)) {
             // a wake-up is not a count: take what is queued, until null
             while ($task = $handle->receive()) {
                 $this->analyze($task, $thread);

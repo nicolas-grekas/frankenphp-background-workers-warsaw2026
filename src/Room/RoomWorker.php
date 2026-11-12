@@ -40,14 +40,14 @@ final class RoomWorker implements BackgroundWorker
         $run = bin2hex(random_bytes(2));
         $room = $this->resume();
         $record = $room->record();
-        $stream = $handle->getStream();
         $every = 1 / Room::BUCKETS_PER_SECOND;
 
         // every namespace is published before the first tick()
         $this->publish($handle, $room, $run);
         $next = microtime(true) + $every;
 
-        while ($handle->tick()) {
+        // waits for the next task, the drain, or the next quarter of a second
+        while ($handle->tick(max(0.0, $next - microtime(true)))) {
             while ($task = $handle->receive()) {
                 $this->handle($room, $task);
             }
@@ -67,11 +67,6 @@ final class RoomWorker implements BackgroundWorker
             if ($room->record() !== $record) {
                 $this->records->save($record = $room->record());
             }
-
-            // waits for the next task, the drain, or the next quarter of a second
-            $read = [$stream];
-            $write = $except = null;
-            stream_select($read, $write, $except, 0, max(0, (int) (($next - microtime(true)) * 1e6)));
         }
 
         // drained: a restart, a deploy, the shutdown; the next run resumes from here

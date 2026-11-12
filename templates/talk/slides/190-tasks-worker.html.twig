@@ -2,11 +2,11 @@
 
 {% block slide %}
 <h2>…and the pool takes it</h2>
-{{ snippet('src/Wiki/AnalyzerWorker.php', 'run', '6,12-14') }}
-<p class="caption">Then <code>$task->update()</code> streams progress back and <code>$task->complete()</code> ends it: <strong>both return false once the sender left.</strong></p>
+{{ snippet('src/Wiki/AnalyzerWorker.php', 'run', '6,8-10') }}
+<p class="caption">Then <code>$task->update()</code> streams progress back and <code>$task->complete()</code> ends it: <strong>neither waits, both return false once the sender left.</strong></p>
 {% endblock %}
 
 {% block notes %}
-<p>The worker side is the same loop as before. Each task wakes one thread; receive() hands it over, or null when a sibling thread was faster. A worker with nothing else to wait on can skip the stream: receive(null) waits for a task, or for the drain.</p>
+<p>tick(null) waits for a task, or for the drain. Each task wakes one thread, and receive() hands it over, or null when a sibling thread was faster. No stream, no select: the thread sleeps until there's work.</p>
 <p>When the browser goes away, the sender drops its handle, update() returns false, and the analysis stops.</p>
 {% endblock %}

@@ -174,8 +174,8 @@ snapshot with `frankenphp_get_vars()`, through
 [PageAnalysis](src/Wiki/PageAnalysis.php), which sends a
 `FrankenPHP\SentTaskHandle` and yields each update `read()` returns, streamed
 to the browser by an `EventStreamResponse`. On the other side,
-[AnalyzerWorker](src/Wiki/AnalyzerWorker.php) takes the tasks with
-`receive()`, and [PageAnalyzer](src/Wiki/PageAnalyzer.php) calls the MediaWiki
+[AnalyzerWorker](src/Wiki/AnalyzerWorker.php) waits in `tick(null)` and takes
+the tasks with `receive()`, and [PageAnalyzer](src/Wiki/PageAnalyzer.php) calls the MediaWiki
 and page view APIs with Symfony's HttpClient, reporting each step with
 `update()`; when the browser goes away, `update()` returns false and the
 analysis stops.
@@ -184,8 +184,8 @@ analysis stops.
 the taps of the phones, a batch every quarter of a second, a hello every 5
 seconds otherwise. [RoomTasks](src/Room/RoomTasks.php) sends each batch to the
 room worker as a task: requests can't write the room, they ask its owner.
-[RoomWorker](src/Room/RoomWorker.php) waits on its handle until the next
-quarter of a second, counts the taps in [Room](src/Room/Room.php), and
+[RoomWorker](src/Room/RoomWorker.php) waits in `tick()` for the next task or
+the next quarter of a second, counts the taps in [Room](src/Room/Room.php), and
 publishes the room with `setVars()` and to the hub, a small payload for the
 phones and the whole of it for the deck. One thread owns the count: no lock,
 no Redis. When it starts after a restart, it reads its own last snapshot with

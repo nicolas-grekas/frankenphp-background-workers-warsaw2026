@@ -4,8 +4,8 @@
 $handle = new FrankenPHP\WorkerHandle();
 // boot the kernel, open connections, warm caches...
 
-while ($handle->tick()) {
-    // wait on $handle and on whatever else, then work
+while ($handle->tick(1.0)) {
+    // once a second, or sooner when FrankenPHP needs the script
 }
 // drained: a restart, a deploy, the shutdown
 {% endapply %}
@@ -18,5 +18,5 @@ while ($handle->tick()) {
 
 {% block notes %}
 <p>The contract is one method. tick() returns false when FrankenPHP wants the script to end: a restart, a deploy, the shutdown.</p>
-<p>The handle is something to wait on: FrankenPHP writes to it when it needs the script's attention.</p>
+<p>Given a timeout, tick() waits that long at most for FrankenPHP to need the script, null for as long as it takes. Without one it never waits: the script then waits on the handle itself, along with its own streams.</p>
 {% endblock %}

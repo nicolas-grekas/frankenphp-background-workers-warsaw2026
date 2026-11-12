@@ -2,10 +2,10 @@
 <h2>What waiting costs</h2>
 <ul class="points">
     <li class="step">Threads are memory<span class="muted">each worker thread boots its own kernel, and you can see it</span></li>
-    <li class="step">Sixteen tasks queued per thread<span class="muted">then senders wait for a place</span></li>
-    <li class="step">Sixteen updates in flight<span class="muted">then update() waits for the sender to read</span></li>
+    <li class="step">The queue is bounded by time<span class="muted">a task no thread takes within its pickup timeout is refused</span></li>
+    <li class="step">The worker never waits for the sender<span class="muted">unread updates are kept for it, outside memory_limit</span></li>
     <li class="step">Only complete() completes<span class="muted">a dropped task is an abort, never a silent success</span></li>
-    <li class="step">stream_select() stops at descriptor 1024 before PHP 8.6<span class="muted">read() and receive() need no descriptor, Io\Poll has no limit</span></li>
+    <li class="step">stream_select() stops at descriptor 1024 before PHP 8.6<span class="muted">read() and tick(null) need no descriptor, Io\Poll has no limit</span></li>
 </ul>
 {% endblock %}
 

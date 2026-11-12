@@ -35,11 +35,11 @@ final class RoomTasks
      */
     private function send(string $namespace, array $payload): array
     {
-        // waits for the worker to pick the task up: when it lags or restarts,
-        // phones wait and send again, nothing piles up
+        // queued at once: when the worker lags or restarts past the pickup
+        // timeout, the task is refused and the phone sends its taps again
         $task = new SentTaskHandle($namespace, $payload, pickupTimeout: self::PICKUP_TIMEOUT);
 
-        // the worker completes at once, with what the caller shows
+        // the worker completes at once, with what the caller shows; a refusal throws
         return $task->read() ?? [];
     }
 }

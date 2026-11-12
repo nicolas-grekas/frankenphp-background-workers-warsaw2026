@@ -10,6 +10,6 @@
 
 {% block notes %}
 <p>Orders of magnitude, not benchmarks. The first number is this app: Symfony rendering pages that read the snapshot, while the firehose keeps going.</p>
-<p>The task numbers come from the benchmark of the pull request, on a GitHub runner with 4 vCPUs: a request hands a task to a worker waiting in receive() and gets the answer back in 5.5 microseconds, with about two syscalls. Before the redesign, it was 31 microseconds and 14 syscalls: a thread watches its mailbox for a moment before going to sleep, since sleeping and waking up was the real cost.</p>
+<p>The task numbers come from the benchmark of the pull request, on a GitHub runner with 4 vCPUs: a request hands a task to a worker waiting in tick() and gets the answer back in 5.5 microseconds, with about two syscalls. Before the redesign, it was 31 microseconds and 14 syscalls: a thread watches its mailbox for a moment before going to sleep, since sleeping and waking up was the real cost.</p>
 <p>One process, until a need asks for more: that's where I want to take this.</p>
 {% endblock %}

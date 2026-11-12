@@ -1,10 +1,10 @@
 {% block slide %}
 <h2>Watch: a loop that ticks</h2>
 {{ snippet('src/Wiki/Firehose.php', 'run', '6-7,10-12') }}
-<p class="caption"><code>follow()</code> hands over four times a second, whatever the stream does: <strong><code>tick()</code> never blocks.</strong></p>
+<p class="caption"><code>follow()</code> hands over four times a second, whatever the stream does: <strong><code>tick()</code> without a timeout never blocks.</strong></p>
 {% endblock %}
 
 {% block notes %}
 <p>The firehose doesn't wait on its handle: it calls tick() between two chunks of the stream, four times a second.</p>
-<p>tick() never blocks. It consumes what FrankenPHP wrote to the handle, and returns false once the worker is drained.</p>
+<p>Without a timeout, tick() never blocks. It consumes what FrankenPHP wrote to the handle, and returns false once the worker is drained.</p>
 {% endblock %}

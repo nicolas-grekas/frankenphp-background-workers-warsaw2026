@@ -3,10 +3,10 @@
 {% block slide %}
 <h2>Wait: hand work to a pool</h2>
 {{ snippet('src/Wiki/PageAnalysis.php', 'follow', '5-8,11-13') }}
-<p class="caption">The constructor queues it, 16 per thread, then senders wait: <strong>backpressure, not an unbounded queue.</strong></p>
+<p class="caption">The constructor queues it and returns: <strong>a task no thread takes in time is refused, read() throws.</strong></p>
 {% endblock %}
 
 {% block notes %}
-<p>A request sends a task to the workers declaring that namespace. The constructor queues it and returns at once; the queue holds 16 tasks per thread of the worker, and a sender finding it full waits for a place: a busy pool pushes back. When no thread picks the task up in time, read() throws.</p>
+<p>A request sends a task to the workers declaring that namespace. The constructor queues it and returns, nothing waits there. A thread has the pickup timeout to take it, five seconds here: past that the task leaves the queue and read() throws. A saturated pool answers no instead of piling work up.</p>
 <p>Then read() gives each update the worker sends, and null once the task is complete.</p>
 {% endblock %}
