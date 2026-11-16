@@ -1,0 +1,70 @@
+#!/usr/bin/env bash
+# Packages the talk for live.symfony.com, which downloads it at build time from
+# https://github.com/symfony/binary-utils/releases/tag/v0.1:
+#
+# - frankenphp-talk.tgz: this app as committed, with its production vendor/;
+# - frankenphp.tgz: the static FrankenPHP binary that serves the whole site.
+#
+# Usage: bin/release [--upload] [path/to/frankenphp]
+#
+# The binary defaults to the static build of the playground. Without --upload,
+# the two archives are left in var/release. With it, they replace the assets of
+# the release, and the script prints the variables to update on SymfonyCloud:
+# the build checks the archives against them, and changing them rebuilds the
+# environment, so updating the talk takes no commit in live.symfony.com.
+set -euo pipefail
+
+upload=false
+if [ "${1:-}" = '--upload' ]; then
+    upload=true
+    shift
+fi
+binary="${1:-$HOME/Code/frankenphp-bg-playground/dist/frankenphp-linux-x86_64}"
+
+cd "$(dirname "$0")/.."
+out="$PWD/var/release"
+rm -rf "$out"
+mkdir -p "$out/talk"
+
+if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
+    echo 'Uncommitted changes are left out: the archive is built from HEAD.' >&2
+fi
+
+# the app as committed, with the dependencies production needs
+git archive HEAD | tar -x -C "$out/talk"
+composer install --working-dir="$out/talk" --prefer-dist --no-dev --classmap-authoritative --no-scripts --no-interaction --no-progress --quiet
+rm -rf "$out/talk/tests" "$out/talk/phpunit.dist.xml" "$out/talk/bin/release"
+tar -czf "$out/frankenphp-talk.tgz" -C "$out" talk
+rm -rf "$out/talk"
+
+# the binary, as a single "frankenphp" file
+if ! file "$binary" | grep -q 'static'; then
+    echo "$binary is not a static binary: it would not run on SymfonyCloud." >&2
+    exit 1
+fi
+mkdir "$out/bin"
+cp "$binary" "$out/bin/frankenphp"
+tar -czf "$out/frankenphp.tgz" -C "$out/bin" frankenphp
+rm -rf "$out/bin"
+
+talk_sha256=$(sha256sum "$out/frankenphp-talk.tgz" | cut -d ' ' -f1)
+frankenphp_sha256=$(sha256sum "$out/frankenphp.tgz" | cut -d ' ' -f1)
+echo "talk:       $(git rev-parse --short HEAD), $(du -h "$out/frankenphp-talk.tgz" | cut -f1)"
+echo "frankenphp: $("$binary" version | cut -d ' ' -f1-4), $(du -h "$out/frankenphp.tgz" | cut -f1)"
+
+if ! $upload; then
+    echo "Archives in $out, run with --upload to publish them."
+    exit 0
+fi
+
+gh release upload v0.1 --repo symfony/binary-utils --clobber "$out/frankenphp-talk.tgz" "$out/frankenphp.tgz"
+
+cat <<EOF
+
+Uploaded. To deploy them, from live.symfony.com:
+
+    symfony cloud:variable:update --level=project --value=$talk_sha256 env:TALK_SHA256
+    symfony cloud:variable:update --level=project --value=$frankenphp_sha256 env:FRANKENPHP_SHA256
+
+(the first time: variable:create, with --visible-build=true --visible-runtime=false)
+EOF

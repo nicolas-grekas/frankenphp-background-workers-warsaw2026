@@ -67,7 +67,7 @@ final class TalkController extends AbstractController
     {
         return new JsonResponse(array_map(static fn (array $thread): array => [
             'role' => match (true) {
-                str_ends_with($thread['Name'], '/public/index.php') => 'symfony',
+                str_starts_with($thread['Name'], 'Worker PHP Thread') => 'symfony',
                 str_starts_with($thread['Name'], 'Background Worker PHP Thread') => 'background',
                 default => 'regular',
             },
@@ -86,7 +86,8 @@ final class TalkController extends AbstractController
     #[Route('/talk/xray', name: 'talk_xray', methods: ['GET'])]
     public function xray(): JsonResponse
     {
-        $threads = array_filter($this->admin->threads(), static fn (array $thread): bool => str_ends_with($thread['Name'], '/public/index.php'));
+        // the threads of the HTTP worker, named after its script wherever the app is served from
+        $threads = array_filter($this->admin->threads(), static fn (array $thread): bool => str_starts_with($thread['Name'], 'Worker PHP Thread'));
         $metrics = $this->admin->metrics('frankenphp_busy_workers', 'frankenphp_worker_task_count');
 
         $busy = [];

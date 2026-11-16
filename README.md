@@ -104,6 +104,24 @@ them make about 1,100 requests a second at about 45 ms, up to 1,600 requests
 and 2,000 taps a second at the peak, and a restart in the middle of a race
 fails none of them: the requests wait for the new run.
 
+### On live.symfony.com
+
+The talk is served at https://live.symfony.com/frankenphp/ (`/talk`,
+`/warmup`, `/play`) by the FrankenPHP that serves the whole site, see its
+`prod.Caddyfile`. To ship a new version of this app or of the binary:
+
+```console
+bin/release --upload
+```
+
+It packages this app as committed, with its production dependencies, and the
+static binary of `~/Code/frankenphp-bg-playground/dist` as
+`frankenphp-talk.tgz` and `frankenphp.tgz`, replaces them on the v0.1 release
+of symfony/binary-utils, and prints the two SymfonyCloud variables to update:
+the build of live.symfony.com checks the archives against them, and changing
+them rebuilds the site with the new ones. Without `--upload`, the archives are
+left in `var/release`. Set `STAGE_TOKEN` as a variable of the project too.
+
 ### Before the talk
 
 - `php bin/console app:firehose:record --seconds=600` records the stream. With
