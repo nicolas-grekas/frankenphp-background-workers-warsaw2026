@@ -21,7 +21,7 @@ final class DeckTest extends KernelTestCase
         $this->assertStringContainsString('<iframe data-src="/#how"', $byName['255-reveal']);
         $this->assertStringContainsString('data-room="opening"', $byName['014-build-it']);
         $this->assertStringContainsString('<svg', $byName['212-race'], 'the QR code to join');
-        $this->assertStringContainsString('localhost/play</p>', $byName['212-race']);
+        $this->assertStringContainsString('localhost/<wbr>play</p>', $byName['212-race']);
         $this->assertStringContainsString('data-room="wiki-time"', $byName['212-race']);
         $this->assertStringContainsString('<canvas class="xray" data-xray', $byName['214-xray']);
         $this->assertSame(['race', 'lights'], $this->cues($slides), 'no poll, no deploy');

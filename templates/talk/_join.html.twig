@@ -1,6 +1,6 @@
 {# the QR code to join, and a live count: "phones" by default, or "voters" #}
 <div class="join">
     <div class="qr">{{ join_qr_code() }}</div>
-    <p class="join-url">{{ join_url()|split('://')|last }}</p>
+    <p class="join-url">{{ join_url()|split('://')|last|e|replace({'/': '/<wbr>'})|raw }}</p>
     <p class="muted"><strong data-room="{{ count|default('phones') }}">0</strong> {{ label|default('phones in') }}</p>
 </div>
