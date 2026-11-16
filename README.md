@@ -116,11 +116,12 @@ bin/release --upload
 
 It packages this app as committed, with its production dependencies, and the
 static binary of `~/Code/frankenphp-bg-playground/dist` as
-`frankenphp-talk.tgz` and `frankenphp.tgz`, replaces them on the v0.1 release
-of symfony/binary-utils, and prints the two SymfonyCloud variables to update:
-the build of live.symfony.com checks the archives against them, and changing
-them rebuilds the site with the new ones. Without `--upload`, the archives are
-left in `var/release`. Set `STAGE_TOKEN` as a variable of the project too.
+`frankenphp-talk.tgz` and `frankenphp.tgz`, publishes them as a new
+prerelease of symfony/binary-utils, `talk-<date>` (releases are immutable
+there), and prints the SymfonyCloud variable to update: `TALK_RELEASE` names
+the release the build of live.symfony.com downloads, and changing it rebuilds
+the site. Without `--upload`, the archives are left in `var/release`. Set
+`STAGE_TOKEN` as a variable of the project too.
 
 ### Before the talk
 
