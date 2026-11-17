@@ -43,6 +43,24 @@ export function sparkline(svg, values, fromZero = true, width = 300, height = 60
     svg.insertAdjacentHTML('beforeend', `<path class="area" d="${line}L${width},${height}L0,${height}Z"/><path class="line" d="${line}"/>`);
 }
 
+// calls back with the page of a wiki the pointer selects in root. The lists
+// re-render four times a second, and a click needs the press and the release on
+// the same element: a render in between loses it. So a mouse press selects;
+// touch keeps the click, or scrolling a list would open what it starts on.
+export function onPage(root, callback) {
+    let pressedAt = 0;
+    root.addEventListener('pointerdown', (event) => {
+        const page = event.target.closest('[data-title]');
+        if (!page || 0 !== event.button || 'touch' === event.pointerType) return;
+        pressedAt = Date.now();
+        callback(page, event);
+    });
+    root.addEventListener('click', (event) => {
+        const page = event.target.closest('[data-title]');
+        if (page && Date.now() - pressedAt > 1000) callback(page, event);
+    });
+}
+
 // a page of a wiki, which opens its analysis when clicked
 function pageItem(page, ...extra) {
     return h('li', { 'data-title': page.title, 'data-site': page.site, title: `${page.title} on ${page.site}` },

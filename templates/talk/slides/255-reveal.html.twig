@@ -2,7 +2,7 @@
 
 {% block slide %}
 <p class="placeholder">The dashboard, and how it's built</p>
-<iframe data-src="{{ path('dashboard') }}#how" title="Wikipedia, live"></iframe>
+<iframe data-src="{{ path('dashboard', {how: 1}) }}#how" title="Wikipedia, live"></iframe>
 {% endblock %}
 
 {% block notes %}

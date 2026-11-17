@@ -44,8 +44,9 @@ order of the file names, numbered by tens so that a new one fits in
 between. A slide has a `slide` block, a `notes` block for the presenter view,
 and an optional `layout` block: `title`, `statement`, `listing` for long code,
 `live`, `screen` for a page of the app loaded in full screen while its slide
-is on screen, or the default. The talk opens on `/?intro`, the dashboard
-without the parts that tell how it's built. Elements with the `step` class appear one press at a
+is on screen, or the default. The dashboard keeps how it's built for the end:
+its footer, worker run and restart button show with `?how`, as on the reveal
+slide. Elements with the `step` class appear one press at a
 time. `snippet('src/Wiki/Firehose.php', 'run', '10-16')` shows the code of the
 app itself, by method, line range or `@needle` for the block around a line,
 with marked lines; `{% apply highlight('php') %}` formats code written on the

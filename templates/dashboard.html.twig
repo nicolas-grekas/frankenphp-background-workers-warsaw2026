@@ -5,7 +5,7 @@
 {% endblock %}
 
 {% block body %}
-<main id="app"{{ intro ? ' data-intro' }}
+<main id="app"{{ how ? '' : ' data-intro' }}
       data-snapshot="{{ snapshot|json_encode }}"
       data-hub="/.well-known/mercure?match={{ topic|url_encode }}"
       data-stats="{{ path('stats') }}"
@@ -15,11 +15,11 @@
     <header class="top">
         <div>
             <h1>Wikipedia, live</h1>
-            <p class="lede">Every change on every Wikimedia wiki, aggregated {{ intro ? 'and pushed to this page, live.' : 'by a PHP background worker and pushed to this page.' }}</p>
+            <p class="lede">Every change on every Wikimedia wiki, aggregated {{ how ? 'by a PHP background worker and pushed to this page.' : 'and pushed to this page, live.' }}</p>
         </div>
         <div class="status">
             <span data-live="status" class="pill {{ snapshot.connected ? 'on' : 'off' }}">{{ snapshot.connected ? 'live' : 'connecting' }}</span>
-            {% if not intro %}
+            {% if how %}
                 <span class="meta">worker run <code data-live="run">{{ snapshot.run }}</code></span>
                 <span class="meta">first paint read the snapshot in <strong>{{ read_in|number_format(1) }} µs</strong></span>
                 <button id="restart" type="button">Restart workers</button>
@@ -35,9 +35,9 @@
             <p class="note">last 60 seconds</p>
         </article>
         <article class="tile">
-            <h2>{{ intro ? 'Changes counted' : 'Changes this run' }}</h2>
+            <h2>{{ how ? 'Changes this run' : 'Changes counted' }}</h2>
             <div class="big" data-live="total">{{ snapshot.total|number_format }}</div>
-            <p class="note">since {{ intro ? 'the stream was opened' : 'the worker started' }}, <span data-live="uptime"></span></p>
+            <p class="note">since {{ how ? 'the worker started' : 'the stream was opened' }}, <span data-live="uptime"></span></p>
         </article>
         <article class="tile">
             <h2>Humans and bots</h2>
@@ -71,7 +71,7 @@
         </article>
     </section>
 
-    {% if not intro %}
+    {% if how %}
     <footer class="how" id="how">
         <div>
             <h3>One worker, the whole firehose</h3>
@@ -87,7 +87,7 @@
         </div>
         <div>
             <h3>One process, until you need more</h3>
-            <p>Requests and workers in one FrankenPHP binary; a shared store or a queue join when a need asks for them. Metrics on <a href="http://localhost:2019/metrics">:2019/metrics</a>, the talk on <a href="{{ path('talk') }}">/talk</a>.</p>
+            <p>Requests and workers in one FrankenPHP binary; a shared store or a queue join when a need asks for them.</p>
         </div>
     </footer>
     {% endif %}

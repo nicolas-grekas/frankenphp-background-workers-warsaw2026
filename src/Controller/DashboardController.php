@@ -18,8 +18,9 @@ final class DashboardController extends AbstractController
     }
 
     /**
-     * With ?intro, the page leaves out what tells how it's built: the talk
-     * opens on it, and asks how you would build it.
+     * The page leaves out what tells how it's built, so that it doesn't answer
+     * the question of the talk before the talk: ?how shows it, as on the
+     * reveal slide.
      */
     #[Route('/', name: 'dashboard', methods: ['GET'])]
     public function index(Request $request): Response
@@ -32,7 +33,7 @@ final class DashboardController extends AbstractController
             'snapshot' => $snapshot,
             'read_in' => $readIn,
             'topic' => Firehose::TOPIC,
-            'intro' => $request->query->has('intro'),
+            'how' => $request->query->has('how'),
         ]);
     }
 

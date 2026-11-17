@@ -4,7 +4,7 @@
 // screen out. In the presenter view, "t" or a click on the clock pauses and
 // resumes it, "r" resets it. A step with data-cue cues the room when the next
 // key shows it, from the window that got the key.
-import { analyze, cue, number, render, restart, stopAnalysis, subscribe } from './live.js';
+import { analyze, cue, number, onPage, render, restart, stopAnalysis, subscribe } from './live.js';
 import { renderRoom } from './room.js';
 import { Xray } from './xray.js';
 
@@ -197,11 +197,12 @@ function leave(slide) {
     for (const frame of slide.querySelectorAll('iframe[data-src]')) frame.src = 'about:blank';
 }
 
-// a click on a page analyzes it in the panel of the slide, when it has one
+// a page picked on a slide is analyzed in its panel, when it has one
+onPage(deck, (page) => {
+    const panel = page.closest('.slide')?.querySelector('[data-analysis-panel]');
+    if (panel) analyze(panel, deck.dataset.analyze, page.dataset.site, page.dataset.title);
+});
 deck.addEventListener('click', (event) => {
-    const page = event.target.closest('[data-title]');
-    const panel = event.target.closest('.slide')?.querySelector('[data-analysis-panel]');
-    if (page && panel) analyze(panel, deck.dataset.analyze, page.dataset.site, page.dataset.title);
     if (event.target.closest('[data-restart-button]')) restart(deck.dataset.restart, document.getElementById('toast'));
 });
 

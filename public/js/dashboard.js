@@ -1,6 +1,6 @@
 // The dashboard: the first snapshot comes with the page, the next ones from
 // the Mercure hub; a click on a page opens its analysis in the drawer.
-import { analyze, render, restart, stopAnalysis, subscribe } from './live.js';
+import { analyze, onPage, render, restart, stopAnalysis, subscribe } from './live.js';
 
 const app = document.getElementById('app');
 const drawer = document.getElementById('drawer');
@@ -13,10 +13,7 @@ function open(site, title) {
     analyze(drawer, app.dataset.analyze, site, title);
 }
 
-document.addEventListener('click', (event) => {
-    const page = event.target.closest('[data-title]');
-    if (page) open(page.dataset.site, page.dataset.title);
-});
+onPage(document, (page) => open(page.dataset.site, page.dataset.title));
 
 drawer.querySelector('.close').addEventListener('click', () => {
     stopAnalysis(drawer);

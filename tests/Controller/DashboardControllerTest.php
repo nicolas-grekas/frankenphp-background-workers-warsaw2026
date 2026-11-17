@@ -17,24 +17,29 @@ use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
 
 final class DashboardControllerTest extends WebTestCase
 {
-    public function testDashboardTellsHowItIsBuilt()
+    /**
+     * The reveal of the talk asks how it's built.
+     */
+    public function testDashboardTellsHowItIsBuiltWhenAsked()
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/');
+        $crawler = $client->request('GET', '/', ['how' => 1]);
 
         $this->assertResponseIsSuccessful();
         $this->assertCount(1, $crawler->filter('#how'));
         $this->assertCount(1, $crawler->filter('#restart'));
         $this->assertStringContainsString('background worker', $crawler->filter('.lede')->text());
+        $this->assertStringNotContainsString(':2019', $crawler->filter('#how')->html(), 'no admin API on a public server');
     }
 
     /**
-     * The talk opens on the intro, then asks how you would build it.
+     * Before the reveal, and for anyone opening it, the dashboard doesn't
+     * tell how it's built: the talk asks.
      */
-    public function testIntroDoesNotTellHowItIsBuilt()
+    public function testDashboardDoesNotTellHowItIsBuilt()
     {
         $client = static::createClient();
-        $crawler = $client->request('GET', '/', ['intro' => 1]);
+        $crawler = $client->request('GET', '/');
 
         $this->assertResponseIsSuccessful();
         $this->assertCount(1, $crawler->filter('#app[data-intro]'));
