@@ -9,14 +9,15 @@
 #
 # The binary defaults to the static build of the playground. Without --upload,
 # the two archives are left in var/release. With it, those that changed replace
-# their asset on the release, and the script prints the variable to update on
-# SymfonyCloud: TALK_SHA256, the checksum of both archives, which the build
-# checks; changing it rebuilds the site, so updating the talk takes no commit
-# in live.symfony.com.
+# their asset on the release, and the script sets TALK_SHA256, the checksum of
+# both archives, on the SymfonyCloud project of live.symfony.com: its build
+# checks the archives against it, and the change rebuilds the site, so updating
+# the talk takes this one command, no commit in live.symfony.com.
 set -euo pipefail
 
 repo=symfony-tools/binary-utils
 tag=v0.1
+project=a2g5idovynvqq # live.symfony.com on SymfonyCloud
 
 upload=false
 if [ "${1:-}" = '--upload' ]; then
@@ -76,11 +77,13 @@ for archive in frankenphp.tgz frankenphp-talk.tgz; do
 done
 
 sha256=$(cat "$out/frankenphp.tgz" "$out/frankenphp-talk.tgz" | sha256sum | cut -d ' ' -f1)
-cat <<EOF
+deployed=$(symfony cloud:variable:get --project="$project" --level=project --property=value env:TALK_SHA256 2>/dev/null || true)
+if [ "$deployed" = "$sha256" ]; then
+    echo 'TALK_SHA256 is up to date: live.symfony.com already builds with these archives.'
+    exit 0
+fi
 
-To deploy, from live.symfony.com:
+symfony cloud:variable:create --update --project="$project" --level=project --name=env:TALK_SHA256 --value="$sha256" \
+    --visible-build=true --visible-runtime=false --no-wait --no-interaction
+echo "TALK_SHA256 set: live.symfony.com rebuilds, follow it with \`symfony cloud:activities --project=$project\`."
 
-    symfony cloud:variable:update --level=project --value=$sha256 env:TALK_SHA256
-
-(the first time: variable:create --level=project --name=env:TALK_SHA256 --value=$sha256 --visible-build=true --visible-runtime=false)
-EOF
