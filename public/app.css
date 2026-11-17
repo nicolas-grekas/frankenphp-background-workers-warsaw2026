@@ -46,7 +46,8 @@ button { background: var(--accent); color: #1a1004; border: 0; border-radius: 8p
 button:hover { filter: brightness(1.1); }
 
 .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 16px; }
-.tile, .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+.tile, .card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 16px; min-width: 0; }
+[data-paused]::after { content: 'paused'; position: absolute; top: 10px; right: 14px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
 .big { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 1.1; }
 .note { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
 .spark { width: 100%; height: 60px; display: block; margin-top: 8px; }

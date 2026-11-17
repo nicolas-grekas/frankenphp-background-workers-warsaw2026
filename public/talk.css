@@ -259,3 +259,6 @@ body.presenter { overflow: hidden; background: #05070b; color: var(--text); }
 .panel .report .size { display: none; }
 .panel .report ol.editors li:nth-child(n+4) { display: none; }
 .panel .report .kpis span { display: block; line-height: 1.25; margin-top: 6px; }
+
+/* a list that pauses under the mouse carries its "paused" tag */
+.slide [data-pause-on-hover] { position: relative; }

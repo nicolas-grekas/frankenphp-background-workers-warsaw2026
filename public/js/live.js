@@ -133,10 +133,17 @@ const renderers = {
     },
 };
 
+// a block marked data-pause-on-hover holds still under the mouse, to be read
+// or clicked, and catches up when the mouse leaves; touch screens keep their
+// updates, as a tap leaves a hover behind
+const hovering = matchMedia('(hover: hover)');
+
 export function render(root, snapshot) {
     if (counted) sinceLoad += snapshot.run === counted.run ? Math.max(0, snapshot.total - counted.total) : snapshot.total;
     counted = snapshot;
+    for (const block of root.querySelectorAll('[data-pause-on-hover]')) block.toggleAttribute('data-paused', hovering.matches && block.matches(':hover'));
     for (const element of root.querySelectorAll('[data-live]')) {
+        if (element.closest('[data-paused]')) continue;
         renderers[element.dataset.live.replace(/-(\w)/g, (_, c) => c.toUpperCase())]?.(element, snapshot);
     }
 }

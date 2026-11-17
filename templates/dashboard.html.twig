@@ -28,24 +28,24 @@
     </header>
 
     <section class="tiles">
-        <article class="tile">
+        <article class="tile" data-pause-on-hover>
             <h2>Changes per second</h2>
             <div class="big" data-live="rate">{{ snapshot.rate|number_format(1) }}</div>
             <svg data-live="timeline" class="spark" aria-hidden="true"></svg>
             <p class="note">last 60 seconds</p>
         </article>
-        <article class="tile">
+        <article class="tile" data-pause-on-hover>
             <h2>{{ how ? 'Changes this run' : 'Changes counted' }}</h2>
             <div class="big" data-live="total">{{ snapshot.total|number_format }}</div>
             <p class="note">since {{ how ? 'the worker started' : 'the stream was opened' }}, <span data-live="uptime"></span></p>
         </article>
-        <article class="tile">
+        <article class="tile" data-pause-on-hover>
             <h2>Humans and bots</h2>
             <div class="split"><span data-live="humans-bar" class="humans"></span><span data-live="bots-bar" class="bots"></span></div>
             <p class="legend"><span class="dot humans"></span><span data-live="humans">{{ snapshot.humans }}</span> humans <span class="dot bots"></span><span data-live="bots">{{ snapshot.bots }}</span> bots</p>
             <p class="note">last minute</p>
         </article>
-        <article class="tile">
+        <article class="tile" data-pause-on-hover>
             <h2>What changes</h2>
             <ul data-live="types" class="types"></ul>
             <p class="note">last minute</p>
@@ -53,19 +53,19 @@
     </section>
 
     <section class="grid">
-        <article class="card">
+        <article class="card" data-pause-on-hover>
             <h2>Busiest wikis <small>last minute</small></h2>
             <ol data-live="sites" class="bars"></ol>
         </article>
-        <article class="card">
+        <article class="card" data-pause-on-hover>
             <h2>What people edit on Wikipedia <small>last 5 minutes, click to analyze</small></h2>
             <ol data-live="hot" class="list"></ol>
         </article>
-        <article class="card">
+        <article class="card" data-pause-on-hover>
             <h2>Biggest human changes <small>last 5 minutes</small></h2>
             <ol data-live="biggest" class="list"></ol>
         </article>
-        <article class="card">
+        <article class="card" data-pause-on-hover>
             <h2>As it happens</h2>
             <ol data-live="ticker" class="list ticker"></ol>
         </article>
