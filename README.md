@@ -227,6 +227,10 @@ the one running that request included.
 
 ## Notes
 
+- Public files are versioned with a hash of their content, see
+  [App\Asset](src/Asset), and an import map points the modules' imports to
+  those versions: after a deploy, no cache in between, Cloudflare's included,
+  can serve an older copy.
 - No persistence but the record of the room, and no authentication but the
   stage token, which the restart button and the cues of the deck take: the
   app faces a room full of developers.

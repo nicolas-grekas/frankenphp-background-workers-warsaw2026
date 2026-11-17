@@ -5,6 +5,10 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
+    # public files carry a hash of their content, see App\Asset
+    assets:
+        version_strategy: App\Asset\ContentVersionStrategy
+
     http_client:
         default_options:
             headers:
