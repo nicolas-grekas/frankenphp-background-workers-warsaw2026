@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Packages the talk for live.symfony.com, which downloads it at build time from
-# a release of https://github.com/symfony/binary-utils:
+# https://github.com/symfony-tools/binary-utils/releases/tag/v0.1:
 #
 # - frankenphp-talk.tgz: this app as committed, with its production vendor/;
 # - frankenphp.tgz: the static FrankenPHP binary that serves the whole site.
@@ -8,12 +8,15 @@
 # Usage: bin/release [--upload] [path/to/frankenphp]
 #
 # The binary defaults to the static build of the playground. Without --upload,
-# the two archives are left in var/release. With it, they go to a new
-# prerelease, talk-<date>: releases are immutable in that organization, so each
-# version gets its own. The script then prints the variable to update on
-# SymfonyCloud, which names the release to build from: changing it rebuilds the
-# site, so updating the talk takes no commit in live.symfony.com.
+# the two archives are left in var/release. With it, those that changed replace
+# their asset on the release, and the script prints the variable to update on
+# SymfonyCloud: TALK_SHA256, the checksum of both archives, which the build
+# checks; changing it rebuilds the site, so updating the talk takes no commit
+# in live.symfony.com.
 set -euo pipefail
+
+repo=symfony-tools/binary-utils
+tag=v0.1
 
 upload=false
 if [ "${1:-}" = '--upload' ]; then
@@ -31,11 +34,17 @@ if [ -n "$(git status --porcelain --untracked-files=no)" ]; then
     echo 'Uncommitted changes are left out: the archive is built from HEAD.' >&2
 fi
 
+# archives dated by their input and without owner, so that an unchanged input
+# gives the same checksum and isn't uploaded again
+pack() {
+    tar --sort=name --mtime="@$4" --owner=0 --group=0 --numeric-owner -cf - -C "$1" "$2" | gzip -n > "$3"
+}
+
 # the app as committed, with the dependencies production needs
 git archive HEAD | tar -x -C "$out/talk"
 composer install --working-dir="$out/talk" --prefer-dist --no-dev --classmap-authoritative --no-scripts --no-interaction --no-progress --quiet
 rm -rf "$out/talk/tests" "$out/talk/phpunit.dist.xml" "$out/talk/bin/release"
-tar -czf "$out/frankenphp-talk.tgz" -C "$out" talk
+pack "$out" talk "$out/frankenphp-talk.tgz" "$(git log -1 --format=%ct)"
 rm -rf "$out/talk"
 
 # the binary, as a single "frankenphp" file
@@ -45,33 +54,33 @@ if ! file "$binary" | grep -q 'static'; then
 fi
 mkdir "$out/bin"
 cp "$binary" "$out/bin/frankenphp"
-tar -czf "$out/frankenphp.tgz" -C "$out/bin" frankenphp
+pack "$out/bin" frankenphp "$out/frankenphp.tgz" "$(stat -c %Y "$binary")"
 rm -rf "$out/bin"
 
-talk="$(git rev-parse --short HEAD)"
-frankenphp="$("$binary" version | cut -d ' ' -f1-4)"
-echo "talk:       $talk, $(du -h "$out/frankenphp-talk.tgz" | cut -f1)"
-echo "frankenphp: $frankenphp, $(du -h "$out/frankenphp.tgz" | cut -f1)"
+echo "talk:       $(git rev-parse --short HEAD), $(du -h "$out/frankenphp-talk.tgz" | cut -f1)"
+echo "frankenphp: $("$binary" version | cut -d ' ' -f1-4), $(du -h "$out/frankenphp.tgz" | cut -f1)"
 
 if ! $upload; then
     echo "Archives in $out, run with --upload to publish them."
     exit 0
 fi
 
-# an immutable release takes its assets while it's a draft, then gets published
-tag="talk-$(date -u +%Y%m%d-%H%M)"
-gh release create "$tag" --repo symfony/binary-utils --draft --prerelease \
-    --title "$tag: SymfonyCon 2026 talk for live.symfony.com" \
-    --notes "The demo app of \"The PHP runtime I want to see\" at $talk (frankenphp-talk.tgz) and the binary serving live.symfony.com, $frankenphp (frankenphp.tgz), made by bin/release in the app." \
-    "$out/frankenphp-talk.tgz" "$out/frankenphp.tgz"
-gh release edit "$tag" --repo symfony/binary-utils --draft=false
+for archive in frankenphp.tgz frankenphp-talk.tgz; do
+    published=$(gh release view "$tag" --repo "$repo" --json assets --jq ".assets[] | select(.name == \"$archive\") | .digest")
+    if [ "$published" = "sha256:$(sha256sum "$out/$archive" | cut -d ' ' -f1)" ]; then
+        echo "$archive: unchanged"
+    else
+        gh release upload "$tag" --repo "$repo" --clobber "$out/$archive"
+        echo "$archive: uploaded"
+    fi
+done
 
+sha256=$(cat "$out/frankenphp.tgz" "$out/frankenphp-talk.tgz" | sha256sum | cut -d ' ' -f1)
 cat <<EOF
 
-Released as https://github.com/symfony/binary-utils/releases/tag/$tag
-To deploy it, from live.symfony.com:
+To deploy, from live.symfony.com:
 
-    symfony cloud:variable:update --level=project --value=$tag env:TALK_RELEASE
+    symfony cloud:variable:update --level=project --value=$sha256 env:TALK_SHA256
 
-(the first time: variable:create --level=project --name=env:TALK_RELEASE --value=$tag --visible-build=true --visible-runtime=false)
+(the first time: variable:create --level=project --name=env:TALK_SHA256 --value=$sha256 --visible-build=true --visible-runtime=false)
 EOF
