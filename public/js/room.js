@@ -70,8 +70,10 @@ const renderers = {
     },
     recordLine: (element, room) => (element.textContent = recordLine(room)),
     resultLine: (element, room) => (element.textContent = resultLine(room)),
-    // shown once the room has played at the opening
+    // shown once the room has played at the opening, with what its best race counted
     opening: (element, room) => (element.hidden = !room.record),
+    recordTaps: (element, room) => (element.textContent = number.format(room.record?.taps ?? 0)),
+    recordPhones: (element, room) => (element.textContent = number.format(room.record?.phones ?? 0)),
 };
 
 export function renderRoom(root, room) {

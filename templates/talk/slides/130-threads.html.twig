@@ -5,13 +5,14 @@
 <div class="threads" data-threads></div>
 <div class="legend-row">
     <span><i style="border-color: #4cc9f0"></i><strong data-thread-count="symfony">8</strong> Symfony workers</span>
-    <span><i style="border-color: #b388ff"></i><strong data-thread-count="background">5</strong> background workers: the firehose and 4 analyzers</span>
-    <span><i style="border-color: #232b3b"></i><strong data-thread-count="regular">0</strong> regular threads</span>
+    <span><i style="border-color: #b388ff"></i><strong data-thread-count="background">6</strong> background workers: the firehose, the analyzers, the taps counter</span>
+    <span><i style="border-color: #232b3b"></i><strong data-thread-count="regular">0</strong> regular threads: classic PHP, for the requests no worker takes</span>
 </div>
 <p class="caption">Live, from FrankenPHP's admin API. Busy threads light up.</p>
 {% endblock %}
 
 {% block notes %}
 <p>This is the process serving this deck. Each square is a PHP thread: same binary, isolated memory.</p>
-<p>The Symfony threads serve requests, one thread runs the firehose, four wait for analysis tasks, and the regular threads serve the requests no worker handles.</p>
+<p>The Symfony threads serve requests, in worker mode. One background thread runs the firehose, the analyzers wait for tasks, and one counts the taps of the room.</p>
+<p>The regular threads are classic PHP: each request no worker takes runs its script from scratch, as with FPM. This app sends all its requests to the Symfony worker, so they only light up when the server runs something else next to it: on live.symfony.com, the site itself.</p>
 {% endblock %}

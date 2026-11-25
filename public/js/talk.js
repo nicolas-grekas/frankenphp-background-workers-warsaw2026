@@ -4,7 +4,7 @@
 // screen out. In the presenter view, "t" or a click on the clock pauses and
 // resumes it, "r" resets it. A step with data-cue cues the room when the next
 // key shows it, from the window that got the key.
-import { analyze, cue, number, onPage, render, restart, stopAnalysis, subscribe } from './live.js';
+import { analyze, cue, decimal, number, onPage, render, restart, stopAnalysis, subscribe } from './live.js';
 import { renderRoom } from './room.js';
 import { Xray } from './xray.js';
 
@@ -142,7 +142,7 @@ function poll(element, url, renderData, every = 1000) {
     pollers.set(element, setInterval(tick, every));
 }
 
-// the x-ray of the process, fed by the hub and by /talk/xray while on screen
+// where the taps go, drawn from what the hub pushes, while its slide is on screen
 const xray = new Map();
 
 function xrayOf(canvas) {
@@ -152,11 +152,7 @@ function xrayOf(canvas) {
 }
 
 function enter(slide) {
-    for (const canvas of slide.querySelectorAll('canvas[data-xray]')) {
-        const view = xrayOf(canvas);
-        view.start();
-        poll(canvas, deck.dataset.xray, (data) => view.sample(data), 250);
-    }
+    for (const canvas of slide.querySelectorAll('canvas[data-xray]')) xrayOf(canvas).start();
     // loaded while on screen only, and never in the presenter view: each
     // page holds an event stream, and browsers allow 6 connections per host
     if (!presenter) {
@@ -166,7 +162,8 @@ function enter(slide) {
         poll(element, deck.dataset.probe, (data) => {
             for (const field of element.querySelectorAll('[data-field]')) {
                 const value = data[field.dataset.field];
-                field.textContent = field.dataset.field === 'bytes' ? `${(value / 1024).toFixed(1)}` : field.dataset.field === 'age' ? number.format(Math.round(value * 1000)) : value;
+                // always one decimal, or none: the digits stay where they are
+                field.textContent = field.dataset.field === 'bytes' ? decimal.format(value / 1024) : field.dataset.field === 'age' ? number.format(Math.round(value * 1000)) : decimal.format(value);
             }
         });
     }
@@ -241,12 +238,6 @@ function drawClock() {
 document.querySelector('[data-clock]')?.addEventListener('click', toggleClock);
 setInterval(drawClock, 1000);
 
-// the peaks the x-ray measured, for the slide after the race
-function renderPeaks() {
-    const peaks = { requests: Math.max(0, ...[...xray.values()].map((view) => view.peaks.requests)) };
-    for (const element of document.querySelectorAll('[data-xray-peak]')) element.textContent = number.format(peaks[element.dataset.xrayPeak] ?? 0);
-}
-
 subscribe(deck.dataset.hub, {
     message: {
         fallback: deck.dataset.stats,
@@ -260,7 +251,6 @@ subscribe(deck.dataset.hub, {
         on(snapshot) {
             renderRoom(document, snapshot);
             for (const view of xray.values()) view.onRoom(snapshot);
-            renderPeaks();
         },
     },
 });

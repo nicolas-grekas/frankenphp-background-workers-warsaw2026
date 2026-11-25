@@ -2,11 +2,11 @@
 
 {% block slide %}
 <h2>No serialization, no TTL, no restart</h2>
-<div data-probe>
-    <div class="metric"><strong><span data-field="readIn">…</span> µs</strong><span>for this request to read the snapshot</span></div>
-    <div class="metric"><strong><span data-field="age">…</span> ms</strong><span>since the worker published it</span></div>
-    <div class="metric"><strong><span data-field="bytes">…</span> KB</strong><span>replaced four times a second</span></div>
-    <div class="metric"><strong><span data-live="published-in">…</span> µs</strong><span>for the worker to publish it</span></div>
+<div class="metrics" data-probe>
+    <strong data-field="readIn">…</strong><b>µs</b><span>for this request to read the snapshot</span>
+    <strong data-field="age">…</strong><b>ms</b><span>since the worker published it</span>
+    <strong data-field="bytes">…</strong><b>KB</b><span>replaced four times a second</span>
+    <strong data-live="published-in">…</strong><b>µs</b><span>for the worker to publish it</span>
 </div>
 <p class="caption">Polled every second by this slide, from <code>/talk/probe</code>.</p>
 {% endblock %}

@@ -29,7 +29,7 @@ final class TalkControllerTest extends WebTestCase
         $this->assertSelectorTextSame('title', 'Out-edit Wikipedia');
         $this->assertSame('warmup', $crawler->filter('#deck')->attr('data-name'));
         $this->assertSame('7', $crawler->filter('#deck')->attr('data-minutes'));
-        $this->assertCount(5, $crawler->filter('.viewport .slide'));
+        $this->assertCount(6, $crawler->filter('.viewport .slide'));
         $this->assertSame(['race', 'lobby', 'lights'], array_keys(json_decode($crawler->filter('#deck')->attr('data-stage'), true)));
     }
 }

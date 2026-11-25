@@ -78,38 +78,6 @@ final class TalkController extends AbstractController
         ], $this->admin->threads()));
     }
 
-    /**
-     * What the x-ray of the process draws, sampled four times a second: the
-     * Symfony threads one by one, the background workers by name, from their
-     * metrics.
-     */
-    #[Route('/talk/xray', name: 'talk_xray', methods: ['GET'])]
-    public function xray(): JsonResponse
-    {
-        // the threads of the HTTP worker, named after its script wherever the app is served from
-        $threads = array_filter($this->admin->threads(), static fn (array $thread): bool => str_starts_with($thread['Name'], 'Worker PHP Thread'));
-        $metrics = $this->admin->metrics('frankenphp_busy_workers', 'frankenphp_worker_task_count');
-
-        $busy = [];
-        foreach ($metrics['frankenphp_busy_workers'] as $sample) {
-            $busy[$sample['labels']['worker'] ?? ''] = (int) $sample['value'];
-        }
-        $tasks = [];
-        foreach ($metrics['frankenphp_worker_task_count'] as $sample) {
-            $tasks[$sample['labels']['worker'] ?? ''][$sample['labels']['outcome'] ?? ''] = (int) $sample['value'];
-        }
-
-        return new JsonResponse([
-            'threads' => array_values(array_map(static fn (array $thread): array => [
-                'busy' => $thread['IsBusy'],
-                'state' => $thread['State'],
-                'requests' => $thread['RequestCount'],
-            ], $threads)),
-            'busy' => $busy,
-            'tasks' => $tasks,
-        ]);
-    }
-
     private function renderDeck(Request $request, Deck $deck, string $name, string $title, int $minutes): Response
     {
         return $this->render('talk/deck.html.twig', [

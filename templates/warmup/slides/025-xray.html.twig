@@ -1,0 +1,24 @@
+{% block layout %}xray{% endblock %}
+
+{% block slide %}
+<div class="xray-head">
+    <h2>Where your taps go</h2>
+    <div class="xray-hud">
+        <span class="xray-wiki"><strong data-room="wiki-time">0:00:00</strong>of Wikipedia</span>
+        <span class="race-clock" data-room="clock"></span>
+    </div>
+</div>
+<canvas class="xray" data-xray width="1680" height="700"></canvas>
+<div class="legend-row">
+    <span><i class="dot" style="background: var(--humans)"></i>a batch of taps</span>
+    <span><i class="dot" style="background: var(--plus)"></i>an update for every screen</span>
+    <span><i class="dot" style="background: var(--bots)"></i>a change on Wikipedia</span>
+</div>
+<p class="caption">Every tap goes to one server, <strong>which has four jobs.</strong></p>
+{% endblock %}
+
+{% block notes %}
+<p>While they tap. This is the app as its server sees it, with no name on anything: it answers every phone, remembers the count, tells every screen four times a second, and watches Wikipedia meanwhile.</p>
+<p>Under each job, the piece it takes: a web server, a memory all requests share, a push channel, a process that never stops. That's the hint for the question.</p>
+<p>Stay here until the race is done, then move on to the result.</p>
+{% endblock %}

@@ -34,8 +34,7 @@
      data-restart="{{ path('workers_restart') }}"
      data-stage="{{ ['race', 'lobby', 'lights']|reduce((urls, action) => urls|merge({(action): path('stage', {action: action})}), {})|json_encode }}"
      data-probe="{{ path('talk_probe') }}"
-     data-threads="{{ path('talk_threads') }}"
-     data-xray="{{ path('talk_xray') }}">
+     data-threads="{{ path('talk_threads') }}">
     {% if presenter %}
         <div class="presenter-grid">
             <div class="now"><span class="label">Now</span>{{ _self.stage(slides) }}</div>

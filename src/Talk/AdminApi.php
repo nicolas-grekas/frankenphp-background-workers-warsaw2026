@@ -28,30 +28,6 @@ final class AdminApi
     }
 
     /**
-     * The samples of some Prometheus metrics.
-     *
-     * @return array<string, list<array{labels: array<string, string>, value: float}>> By metric name
-     */
-    public function metrics(string ...$names): array
-    {
-        $samples = array_fill_keys($names, []);
-        $text = $this->httpClient->request('GET', $this->url.'/metrics', ['timeout' => 2])->getContent();
-
-        foreach (explode("\n", $text) as $line) {
-            if (!preg_match('/^(\w+)(?:\{(.*)\})? (\S+)/', $line, $m) || !isset($samples[$m[1]])) {
-                continue;
-            }
-            preg_match_all('/(\w+)="((?:[^"\\\\]|\\\\.)*)"/', $m[2], $labels, \PREG_SET_ORDER);
-            $samples[$m[1]][] = [
-                'labels' => array_column($labels, 2, 1),
-                'value' => (float) $m[3],
-            ];
-        }
-
-        return $samples;
-    }
-
-    /**
      * Restarts every worker, as a deploy would.
      */
     public function restartWorkers(): void

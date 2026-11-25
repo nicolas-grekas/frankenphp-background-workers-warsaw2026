@@ -54,11 +54,11 @@ slide. The live widgets are elements with a `data-live` attribute, see
 [live.js](public/js/live.js), plus `data-probe` and `data-threads`, polled
 while their slide is on screen.
 
-The deck cues the room: a step with `data-cue` starts a race, lights the
+The warmup cues the room: a step with `data-cue` starts a race, lights the
 phones up or sends them back to the lobby when the next key shows it. The
 cues take the stage token, as the restart button of the dashboard does: set `STAGE_TOKEN` in
-`.env.local`, then open the deck once as `/talk?stage=<token>`; the browser
-keeps it, for the presenter view, the warmup and the dashboard too.
+`.env.local`, then open a deck once as `/warmup?stage=<token>`; the browser
+keeps it, for the presenter view, the talk and the dashboard too.
 
 ### The room
 
@@ -69,14 +69,20 @@ a change, and Wikimedia's wikis make about 40 a second, so a tap is worth
 an hour. The best race is the record, kept in the share directory too, so that
 a restart of the server keeps it.
 
-`/warmup` is the deck of the opening, 7 minutes on stage: the phones join and
-light up with the changes of Wikipedia, the room races, then the app is
-described and the question asked, without the answer. The talk answers it:
-"How would you build this today?" says "At the opening, I asked you" once the
-room has a record, and "Your turn" is the rematch, with the record to beat.
-During that race, "Where your taps go" draws the process as it runs: requests
-lighting the Symfony threads up, tasks flying to the room worker, the pushes
-to the phones. "What you just did" gives the room its numbers.
+`/warmup` is the deck of the opening, 7 minutes on stage, and the only time
+the room plays: the phones join and light up with the changes of Wikipedia,
+then the room races. While it taps, "Where your taps go" draws the app as the
+four jobs of its server, each with the piece it takes: answer every phone (a
+web server), remember the count (a memory all requests share), tell every
+screen (a push channel), watch Wikipedia (a process that never stops). Then
+the room gets its numbers, the four jobs again, and the question: how would
+you build this backend, with the tools you use today? The warmup gives no
+answer and no name of what runs the jobs: not on its slides, not in
+[the drawing](public/js/xray.js), not in the scripts the phones load.
+
+The talk answers, with no part for the phones: "How would you build this
+today?" says "At the opening, I asked you" once the room has a record, and
+"Orders of magnitude" gives the taps and the phones of that record.
 
 Before the opening, forget the races of the rehearsals:
 
@@ -84,11 +90,11 @@ Before the opening, forget the races of the rehearsals:
 curl -X POST -H "Authorization: Bearer $STAGE_TOKEN" https://<host>/stage/reset
 ```
 
-On the first slide of the warmup and the last one of the talk, the next press
-lights the phones up: lights down, phones up, and each phone fades in now and
-then with a share of the changes of Wikipedia, blue for humans, purple for
-bots. The room worker reads them from the vars of the firehose. The fades are
-gentle, never more than one in 2 seconds per phone.
+On the first slide of the warmup, the next press lights the phones up: lights
+down, phones up, and each phone fades in now and then with a share of the
+changes of Wikipedia, blue for humans, purple for bots. The room worker reads
+them from the vars of the firehose. The fades are gentle, never more than one
+in 2 seconds per phone.
 
 The phones can't reach `localhost`: run the app where the room can reach it,
 and set `APP_PUBLIC_URL` to the URL printed under the QR code. On a server,
@@ -217,10 +223,9 @@ sends the cues of the deck the same way.
 
 [TalkController](src/Controller/TalkController.php) serves the talk and the
 warmup, built by [Deck](src/Talk/Deck.php), plus what the live slides poll: `/talk/probe` times
-a read of the snapshot, `/talk/threads` relays the threads of the process from
-the admin API, and `/talk/xray` samples the Symfony threads and the busy
-workers for [the x-ray](public/js/xray.js), as the admin API names threads by
-script and the background workers share one.
+a read of the snapshot, and `/talk/threads` relays the threads of the process
+from the admin API. The drawing of the warmup polls nothing: it runs on the
+snapshots of the room and of the firehose, which the hub pushes to the deck.
 [WorkersController](src/Controller/WorkersController.php) calls the admin API
 for the restart button, without waiting: the restart waits for every thread,
 the one running that request included.

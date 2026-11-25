@@ -6,9 +6,11 @@
     <div class="step"><strong>110,000</strong><span>tasks/s, 4 senders on 4 threads, same runner</span></div>
     <div class="step"><strong>1</strong><span>process to deploy and watch, until a need asks for more</span></div>
 </div>
+<p class="caption" data-room="opening" hidden>At the opening: <strong data-room="record-taps">0</strong> taps from <strong data-room="record-phones">0</strong> phones, each batch a task for the thread that owns the count.</p>
 {% endblock %}
 
 {% block notes %}
+<p>When the room played at the opening, the caption gives its numbers, and that's how its taps were counted: each batch was a request, which handed a task to the background worker that owns the count. One thread, its memory, no lock.</p>
 <p>Orders of magnitude, not benchmarks. The first number is this app: Symfony rendering pages that read the snapshot, while the firehose keeps going.</p>
 <p>The task numbers come from the benchmark of the pull request, on a GitHub runner with 4 vCPUs: a request hands a task to a worker waiting in tick() and gets the answer back in 5.5 microseconds, with about two syscalls. Before the redesign, it was 31 microseconds and 14 syscalls: a thread watches its mailbox for a moment before going to sleep, since sleeping and waking up was the real cost.</p>
 <p>One process, until a need asks for more: that's where I want to take this.</p>

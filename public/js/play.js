@@ -101,7 +101,7 @@ async function flush() {
         storage.race = String(room.startsAt);
         storage.counted = String(counted);
     } catch {
-        // the room worker restarts, or the network hiccups: sent again next time
+        // the server restarts, or the network hiccups: sent again next time
         pending += taps;
     } finally {
         sending = false;
