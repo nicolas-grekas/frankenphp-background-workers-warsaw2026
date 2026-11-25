@@ -10,8 +10,8 @@
 # The binary defaults to the static build of the playground. Without --upload,
 # the two archives are left in var/release. With it, those that changed replace
 # their asset on the release. Each start of live.symfony.com downloads them and
-# installs what changed: a redeploy of its environment deploys them, no commit
-# nor variable needed.
+# installs what changed: its bin/frankenphp-deploy restarts it for that, no
+# commit needed.
 set -euo pipefail
 
 repo=symfony-tools/binary-utils
@@ -75,4 +75,4 @@ for archive in frankenphp.tgz frankenphp-talk.tgz; do
 done
 
 echo
-echo 'To deploy, redeploy live.symfony.com: symfony cloud:redeploy -e <environment>, from its directory.'
+echo 'To deploy, run bin/frankenphp-deploy from live.symfony.com: a plain redeploy restarts nothing.'

@@ -127,9 +127,11 @@ static binary of `~/Code/frankenphp-bg-playground/dist` as
 `frankenphp-talk.tgz` and `frankenphp.tgz`, and uploads those that changed to
 the v0.1 release of symfony-tools/binary-utils; without `--upload`, the
 archives are left in `var/release`. Each start of live.symfony.com downloads
-them and installs what changed (its `bin/frankenphp-start`), so a redeploy
-deploys them: `symfony cloud:redeploy -e <environment>`, from live.symfony.com.
-Set `STAGE_TOKEN` as a variable of the project too.
+them and installs what changed (its `bin/frankenphp-start`). To deploy them,
+run `bin/frankenphp-deploy [environment]` from live.symfony.com: it restarts
+the site and checks what it installed. A plain `symfony cloud:redeploy` is
+not enough: with nothing changed in the project, it restarts nothing. Set
+`STAGE_TOKEN` as a variable of the project too.
 
 ### Before the talk
 
