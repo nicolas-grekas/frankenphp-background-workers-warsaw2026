@@ -177,21 +177,27 @@ body.talk { margin: 0; overflow: hidden; background: #05070b; }
 
 .lights-cue { margin-top: 48px !important; font-size: 36px; color: var(--accent); }
 
-/* the warmup: the QR code to join, Wikipedia right now, and what the app does */
-.slide.welcome { text-align: center; }
-.slide.welcome h2 { margin-bottom: 48px; }
-.join-grid { display: grid; grid-template-columns: 440px 1fr; gap: 110px; align-items: center; flex: 1; min-height: 0; }
-.wiki-now .hero-number { display: block; color: var(--bots); }
-.wiki-now .muted { font-size: 40px; margin-top: 24px; }
+/* the warmup: the QR code to join takes the height of the slide, for the back
+   of the room, next to the address for those who type it and Wikipedia right now */
+.slide.welcome { flex-direction: row; align-items: center; gap: 72px; padding: 60px 84px; }
+/* its own quiet zone is the margin: every pixel left goes to the code */
+.welcome .qr { flex: none; width: 960px; border-radius: 32px; padding: 0; }
+.welcome-text { flex: 1; min-width: 0; }
+.slide.welcome h2 { margin-bottom: 36px; }
+.welcome .join-url { font-size: 50px; margin: 0 0 12px !important; }
+.welcome .phones { font-size: 34px; color: var(--muted); margin-bottom: 44px; }
+.wiki-now .hero-number { display: block; font-size: 150px; color: var(--bots); }
+.wiki-now .muted { font-size: 34px; margin-top: 16px; }
+.welcome .lights-cue { margin-top: 28px !important; font-size: 34px; }
 .statement .points { font-size: 52px; gap: 40px; }
 
 /* the race: the QR code to join, the Wikipedia time of the room, the room against Wikimedia */
 .slide.race h2 { font-size: 54px; margin-bottom: 32px; }
-.race-grid { display: grid; grid-template-columns: 400px 1fr; gap: 72px; flex: 1; min-height: 0; }
+.race-grid { display: grid; grid-template-columns: 560px 1fr; gap: 72px; flex: 1; min-height: 0; }
 .join { text-align: center; }
-.join .qr { background: #fff; border-radius: 24px; padding: 14px; }
-.join .qr svg { display: block; width: 100%; height: auto; }
-.join-url { font-size: 34px; font-weight: 700; margin: 22px 0 6px !important; }
+.qr { background: #fff; border-radius: 24px; padding: 14px; }
+.qr svg { display: block; width: 100%; height: auto; }
+.join-url { font-size: 34px; font-weight: 700; line-height: 1.2; margin: 22px 0 6px !important; text-wrap: balance; }
 .join .muted { font-size: 28px; }
 .board { display: flex; flex-direction: column; min-width: 0; }
 .board-head { display: flex; justify-content: space-between; align-items: flex-end; gap: 40px; }

@@ -52,8 +52,10 @@ final class DeckTest extends KernelTestCase
         $this->assertSame(['010-join', '020-race', '025-xray', '030-result', '040-jobs', '050-question'], array_column($slides, 'name'));
         $this->assertSame(['lights', 'race'], $this->cues($slides));
         $byName = array_column($slides, 'html', 'name');
-        $this->assertStringContainsString('<svg', $byName['020-race'], 'the QR code to join');
-        $this->assertStringContainsString('localhost/<wbr>play</p>', $byName['020-race']);
+        foreach (['010-join', '020-race'] as $name) {
+            $this->assertStringContainsString('<div class="qr"><svg', $byName[$name], 'the QR code to join');
+            $this->assertStringContainsString('localhost/<wbr>play</p>', $byName[$name], 'and its address, for those who type it');
+        }
         $this->assertStringContainsString('data-room="wiki-time"', $byName['020-race']);
         $this->assertStringContainsString('<canvas class="xray" data-xray', $byName['025-xray']);
         $this->assertStringContainsString('backend', $byName['050-question'], 'the question is about the servers, not the screens');
