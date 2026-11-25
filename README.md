@@ -113,9 +113,10 @@ fails none of them: the requests wait for the new run.
 
 ### On live.symfony.com
 
-The talk is served at https://live.symfony.com/frankenphp/ (`/talk`,
+The talk is served at https://live.symfony.com/wikipedia/ (`/talk`,
 `/warmup`, `/play`) by the FrankenPHP that serves the whole site, see its
-`prod.Caddyfile`. To ship a new version of this app or of the binary:
+`prod.Caddyfile`: a path that says nothing of what runs the app, since the
+room scans it at the opening. To ship a new version of this app or of the binary:
 
 ```console
 bin/release --upload
