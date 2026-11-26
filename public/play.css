@@ -2,6 +2,9 @@
 
 body { min-height: 100svh; }
 #play { max-width: 520px; min-height: 100svh; padding: 20px 18px 28px; display: flex; flex-direction: column; text-align: center; }
+/* thumbs tap fast and miss: no tap highlight, no text selection, no callout
+   menu and no double-tap zoom, on the button or around it */
+#play { -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
 #play header h1 { font-size: 28px; }
 #play .meta { margin: 6px 0 0; color: var(--muted); }
 #play section { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
@@ -13,14 +16,15 @@ body { min-height: 100svh; }
 
 .countdown { font-size: 160px; font-weight: 800; margin: 0; color: var(--accent); font-variant-numeric: tabular-nums; }
 
-/* the button: as big as a thumb could wish, no zoom, no text selection, no menu */
+/* the button: as big as a thumb could wish */
 .tap {
     aspect-ratio: 1; width: min(78vw, 46svh); margin: 0 auto; border-radius: 50%;
     background: var(--accent); color: #0b0e14 !important; font-size: 44px !important; font-weight: 900;
     box-shadow: 0 0 0 10px color-mix(in srgb, var(--accent) 25%, transparent);
-    touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
     transition: transform 0.06s;
 }
+/* a tap focuses it on some browsers: the press shows already */
+.tap:focus:not(:focus-visible) { outline: none; }
 .tap:active, .tap.hit { transform: scale(0.94); }
 
 .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }

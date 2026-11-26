@@ -131,6 +131,10 @@ root.addEventListener('pointerdown', (event) => {
     draw();
 });
 
+// what the styles can't stop on every browser: a selection that starts from a
+// missed tap, the menu of a long press
+for (const type of ['selectstart', 'contextmenu']) document.addEventListener(type, (event) => event.preventDefault());
+
 document.addEventListener('visibilitychange', () => 'visible' === document.visibilityState && stayAwake());
 
 // the hub pushes the room four times a second, /room.json when out of reach
