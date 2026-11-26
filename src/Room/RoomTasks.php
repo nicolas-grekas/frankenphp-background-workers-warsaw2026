@@ -13,11 +13,11 @@ final class RoomTasks
     private const PICKUP_TIMEOUT = 3.0;
 
     /**
-     * @return array{counted: int}
+     * @return array{counted: int, next: float}
      */
     public function tap(TapBatch $batch): array
     {
-        return $this->send(RoomWorker::PLAY, ['phone' => $batch->phone, 'taps' => $batch->taps]);
+        return $this->send(RoomWorker::PLAY, ['phone' => $batch->phone, 'race' => $batch->race, 'total' => $batch->total]);
     }
 
     /**

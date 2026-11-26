@@ -8,31 +8,66 @@ use PHPUnit\Framework\TestCase;
 final class RoomTest extends TestCase
 {
     private const NOW = 1_800_000_000.0;
+    private const RACE = self::NOW + Room::COUNTDOWN;
 
-    public function testTapsCountOnlyDuringTheRace()
+    public function testTotalsCountOnlyForTheRace()
     {
         $room = new Room();
-        $this->assertSame(0, $room->tap('a', 5, self::NOW), 'in the lobby');
+        $this->assertSame(0, $room->tap('a', 0.0, 5, self::NOW), 'in the lobby');
 
         $room->start(self::NOW, 60);
-        $this->assertSame(0, $room->tap('a', 5, self::NOW + 1), 'during the countdown');
-        $this->assertSame(5, $room->tap('a', 5, self::NOW + Room::COUNTDOWN));
-        $this->assertSame(3, $room->tap('b', 3, self::NOW + Room::COUNTDOWN + 1));
-        $this->assertSame(0, $room->tap('a', 5, self::NOW + Room::COUNTDOWN + 60), 'after the end');
+        $this->assertSame(0, $room->tap('a', self::RACE, 5, self::NOW + 1), 'during the countdown');
+        $this->assertSame(5, $room->tap('a', self::RACE, 5, self::RACE));
+        $this->assertSame(3, $room->tap('b', self::RACE, 3, self::RACE + 1));
+        $this->assertSame(0, $room->tap('c', self::RACE - 100, 3, self::RACE + 1), 'another race');
 
-        $snapshot = $room->snapshot(self::NOW + 10);
+        $snapshot = $room->snapshot(self::RACE + 2);
         $this->assertSame(8, $snapshot['taps']);
-        $this->assertSame(2, $snapshot['phones']);
+        $this->assertSame(3, $snapshot['phones']);
     }
 
-    public function testATapCapPerPhoneAndSecond()
+    /**
+     * A total sent twice, or lost before the next one, changes nothing.
+     */
+    public function testATotalCountsOnce()
     {
         $room = new Room();
-        $room->start(self::NOW - Room::COUNTDOWN, 60);
+        $room->start(self::NOW, 60);
 
-        $this->assertSame(20, $room->tap('a', 20, self::NOW));
-        $this->assertSame(Room::MAX_TAPS_PER_SECOND - 20, $room->tap('a', 20, self::NOW + 0.5));
-        $this->assertSame(20, $room->tap('a', 20, self::NOW + 1), 'a new second');
+        $this->assertSame(10, $room->tap('a', self::RACE, 10, self::RACE + 1));
+        $this->assertSame(10, $room->tap('a', self::RACE, 10, self::RACE + 2), 'sent again');
+        $this->assertSame(10, $room->tap('a', self::RACE, 7, self::RACE + 2), 'an older one, late');
+        $this->assertSame(30, $room->tap('a', self::RACE, 30, self::RACE + 3), 'one got lost before');
+        $this->assertSame(30, $room->snapshot(self::RACE + 3)['taps']);
+    }
+
+    public function testATapCapPerPhoneAndSecondOfRace()
+    {
+        $room = new Room();
+        $room->start(self::NOW, 60);
+
+        $this->assertSame(2 * Room::MAX_TAPS_PER_SECOND, $room->tap('a', self::RACE, 1000, self::RACE + 1), 'a second, and one of slack');
+        $this->assertSame(4 * Room::MAX_TAPS_PER_SECOND, $room->tap('a', self::RACE, 1000, self::RACE + 3));
+    }
+
+    /**
+     * The last totals come after the end: they count for a few seconds.
+     */
+    public function testTotalsCountPastTheEnd()
+    {
+        $room = new Room();
+        $room->start(self::NOW, 10);
+        $room->tap('a', self::RACE, 100, self::RACE + 5);
+
+        $room->tick(self::RACE + 11);
+        $this->assertSame('race', $room->phase(), 'still taking the last totals');
+        $this->assertSame(200, $room->tap('a', self::RACE, 200, self::RACE + 11));
+        $this->assertSame(275, $room->tap('a', self::RACE, 300, self::RACE + 12), 'no more than in the 10 seconds of the race');
+
+        $this->assertSame(275, $room->tap('a', self::RACE, 300, self::RACE + 10 + Room::GRACE), 'too late');
+        $room->tick(self::RACE + 10 + Room::GRACE);
+        $this->assertSame('over', $room->phase());
+        $this->assertSame(275, $room->snapshot(self::RACE + 30)['taps']);
     }
 
     /**
@@ -41,16 +76,16 @@ final class RoomTest extends TestCase
     public function testTapsInSecondsOfWikipedia()
     {
         $room = new Room();
-        $room->start(self::NOW - Room::COUNTDOWN, 60);
-        $room->tap('a', 20, self::NOW);
+        $room->start(self::NOW, 60);
+        $room->tap('a', self::RACE, 20, self::RACE + 1);
 
-        $this->assertSame(0.5, $room->snapshot(self::NOW)['wikiSeconds']);
+        $this->assertSame(0.5, $room->snapshot(self::RACE + 1)['wikiSeconds']);
     }
 
     public function testThePhonesFollowingTheHubCountAsIn()
     {
         $room = new Room();
-        $room->tap('a', 0, self::NOW);
+        $room->tap('a', 0.0, 0, self::NOW);
         $this->assertSame(1, $room->snapshot(self::NOW)['phones'], 'a hello of a simulated phone');
 
         $room->following(250);
@@ -60,22 +95,38 @@ final class RoomTest extends TestCase
         $this->assertSame(1, $room->snapshot(self::NOW)['phones'], 'the hub can\'t tell');
     }
 
+    /**
+     * About SENDS_PER_SECOND sends a second, whatever the number of phones.
+     */
+    public function testThePhonesSendAsOftenAsTheRoomCanTake()
+    {
+        $room = new Room();
+        $this->assertSame(Room::SEND_EVERY[0], $room->sendEvery(), 'a few phones');
+
+        $room->following(4 * Room::SENDS_PER_SECOND);
+        $this->assertSame(4.0, $room->sendEvery());
+        $this->assertSame(4.0, $room->snapshot(self::NOW)['sendEvery']);
+
+        $room->following(100 * Room::SENDS_PER_SECOND);
+        $this->assertSame(Room::SEND_EVERY[1], $room->sendEvery(), 'never longer than that');
+    }
+
     public function testTheRaceEndsAndPhonesLeave()
     {
         $room = new Room();
         $room->start(self::NOW, 10);
-        $room->tap('a', 0, self::NOW + 7);
+        $room->tap('a', 0.0, 0, self::RACE + 4);
 
-        $room->tick(self::NOW + 8);
+        $room->tick(self::RACE + 5);
         $this->assertSame('race', $room->phase());
-        $this->assertSame(1, $room->snapshot(self::NOW)['phones']);
+        $this->assertSame(1, $room->snapshot(self::RACE + 5)['phones']);
 
-        $room->tick(self::NOW + Room::COUNTDOWN + 11);
+        $room->tick(self::RACE + 10 + Room::GRACE);
         $this->assertSame('over', $room->phase());
-        $this->assertSame(1, $room->snapshot(self::NOW)['phones'], 'between two hellos');
+        $this->assertSame(1, $room->snapshot(self::RACE + 10 + Room::GRACE)['phones'], 'between two hellos');
 
-        $room->tick(self::NOW + 7 + Room::PHONE_TIMEOUT + 1);
-        $this->assertSame(0, $room->snapshot(self::NOW)['phones'], 'silent for longer than between two hellos');
+        $room->tick(self::RACE + 4 + Room::PHONE_TIMEOUT + 1);
+        $this->assertSame(0, $room->snapshot(self::RACE + 30)['phones'], 'silent for longer than between two hellos');
     }
 
     public function testTheBestRaceIsTheRecord()
@@ -83,7 +134,7 @@ final class RoomTest extends TestCase
         $room = new Room();
         $this->race($room, self::NOW, 400);
         $record = $room->record();
-        $this->assertSame(['seconds' => 10.0, 'taps' => 400, 'phones' => 20, 'at' => self::NOW + Room::COUNTDOWN + 60, 'beat' => null], $record);
+        $this->assertSame(['seconds' => 10.0, 'taps' => 400, 'phones' => 20, 'at' => self::RACE + 60, 'beat' => null], $record);
         $this->assertTrue($room->snapshot(self::NOW + 100)['newRecord']);
 
         $this->race($room, self::NOW + 100, 200);
@@ -103,7 +154,7 @@ final class RoomTest extends TestCase
     {
         $room = new Room(['seconds' => 10.0, 'taps' => 400, 'phones' => 20, 'at' => self::NOW - 1000, 'beat' => null]);
         $room->start(self::NOW, 60);
-        $room->tap('a', 5, self::NOW + Room::COUNTDOWN);
+        $room->tap('a', self::RACE, 5, self::RACE);
 
         $room->reset();
 
@@ -111,20 +162,20 @@ final class RoomTest extends TestCase
         $this->assertSame('lobby', $snapshot['phase']);
         $this->assertSame(0, $snapshot['taps']);
         $this->assertNull($snapshot['record']);
-        $this->assertSame(0, $room->tap('a', 5, self::NOW + Room::COUNTDOWN + 1), 'no race anymore');
+        $this->assertSame(0, $room->tap('a', self::RACE, 5, self::RACE + 1), 'no race anymore');
     }
 
     public function testRatesAndPeaks()
     {
         $room = new Room();
-        $room->start(self::NOW - Room::COUNTDOWN, 60);
+        $room->start(self::NOW, 60);
         foreach ([4, 8, 6, 2, 10] as $i => $taps) {
-            $room->tap("phone-$i", $taps, self::NOW + $i);
+            $room->tap("phone-$i", self::RACE, $taps, self::RACE + $i);
             $room->countTask();
-            $room->tick(self::NOW + $i + 0.25);
+            $room->tick(self::RACE + $i + 0.25);
         }
 
-        $snapshot = $room->snapshot(self::NOW + 5);
+        $snapshot = $room->snapshot(self::RACE + 5);
         $this->assertSame(8 + 6 + 2 + 10, $snapshot['rate'], 'the last 4 quarters of a second');
         $this->assertSame(4, $snapshot['tasksRate']);
         $this->assertSame(26, $snapshot['peaks']['rate']);
@@ -132,18 +183,19 @@ final class RoomTest extends TestCase
     }
 
     /**
-     * The next run resumes the race from the snapshot of the previous one.
+     * The next run resumes the race from the snapshot of the previous one,
+     * the total of each phone included.
      */
     public function testResumesFromItsSnapshot()
     {
         $room = new Room(['seconds' => 10.0, 'taps' => 400, 'phones' => 20, 'at' => self::NOW - 1000, 'beat' => null]);
         $room->start(self::NOW, 60);
-        $room->tap('a', 16, self::NOW + Room::COUNTDOWN);
+        $room->tap('a', self::RACE, 16, self::RACE + 1);
         $room->countTask();
-        $room->tick(self::NOW + Room::COUNTDOWN);
+        $room->tick(self::RACE + 1);
 
-        $resumed = Room::fromSnapshot($room->snapshot(self::NOW + 4));
-        $snapshot = $resumed->snapshot(self::NOW + 5);
+        $resumed = Room::fromSnapshot($room->snapshot(self::RACE + 1));
+        $snapshot = $resumed->snapshot(self::RACE + 2);
 
         $this->assertSame('race', $snapshot['phase']);
         $this->assertSame(16, $snapshot['taps']);
@@ -151,7 +203,9 @@ final class RoomTest extends TestCase
         $this->assertSame(10.0, $snapshot['record']['seconds']);
         $this->assertSame(1, $snapshot['tasks']);
         $this->assertSame(2, $snapshot['runs']);
-        $this->assertSame(4, $resumed->tap('a', 4, self::NOW + 5), 'still racing');
+        $this->assertSame(16, $resumed->tap('a', self::RACE, 16, self::RACE + 2), 'sent again after the restart');
+        $this->assertSame(20, $resumed->tap('a', self::RACE, 20, self::RACE + 3), 'still racing');
+        $this->assertSame(20, $resumed->snapshot(self::RACE + 3)['taps']);
     }
 
     /**
@@ -159,10 +213,10 @@ final class RoomTest extends TestCase
      */
     public function testResumesFromAnOlderSnapshotInTheLobby()
     {
-        $resumed = Room::fromSnapshot(['phase' => 'poll', 'teams' => [], 'runs' => 3, 'tasks' => 12, 'timeline' => [1, 2], 'tasksTimeline' => [1, 1]]);
+        $resumed = Room::fromSnapshot(['phase' => 'race', 'target' => 3600, 'runs' => 3, 'tasks' => 12, 'timeline' => [1, 2], 'tasksTimeline' => [1, 1]]);
         $snapshot = $resumed->snapshot(self::NOW);
 
-        $this->assertSame('lobby', $snapshot['phase']);
+        $this->assertSame('lobby', $snapshot['phase'], 'no totals of the phones');
         $this->assertSame(4, $snapshot['runs']);
         $this->assertSame(12, $snapshot['tasks']);
         $this->assertNull($snapshot['record']);
@@ -179,26 +233,36 @@ final class RoomTest extends TestCase
         $this->assertSame(['humans' => 7, 'bots' => 2], Room::forPhones(['run' => 'ab12'] + $snapshot)['lights']);
     }
 
-    public function testWhatPhonesGet()
+    public function testWhatPhonesAndScreensGet()
     {
-        $phones = Room::forPhones(['run' => 'ab12'] + (new Room())->snapshot(self::NOW));
+        $room = new Room();
+        $room->start(self::NOW, 60);
+        $room->tap('a', self::RACE, 5, self::RACE);
+        $snapshot = ['run' => 'ab12'] + $room->snapshot(self::RACE);
 
-        $this->assertSame(['run', 'now', 'phase', 'startsAt', 'endsAt', 'target', 'wikiRate', 'taps', 'wikiSeconds', 'phones', 'record', 'newRecord', 'lights'], array_keys($phones));
+        $this->assertSame(['run', 'now', 'phase', 'startsAt', 'endsAt', 'closesAt', 'sendEvery', 'target', 'wikiRate', 'taps', 'wikiSeconds', 'phones', 'rate', 'record', 'newRecord', 'lights'], array_keys(Room::forPhones($snapshot)));
+        $this->assertSame(self::RACE + 60 + Room::GRACE, Room::forPhones($snapshot)['closesAt']);
+        $this->assertSame(['a' => 5], $snapshot['counted'], 'for the next run');
+        $this->assertArrayNotHasKey('counted', Room::forScreen($snapshot), 'one entry per phone, which screens don\'t need');
     }
 
     /**
      * A race of 60 seconds, its taps spread over 20 phones within their cap,
-     * then its end.
+     * then its end once its last totals had time to come.
      */
     private function race(Room $room, float $now, int $taps): void
     {
         $room->start($now, 60);
-        for ($second = 0; $taps > 0; ++$second) {
+        $totals = array_fill(0, 20, 0);
+        for ($second = 1; $taps > 0; ++$second) {
             for ($phone = 0; $phone < 20 && $taps > 0; ++$phone) {
-                $taps -= $room->tap("phone-$phone", min(20, $taps), $now + Room::COUNTDOWN + $second);
+                $add = min(20, $taps);
+                $totals[$phone] += $add;
+                $taps -= $add;
+                $room->tap("phone-$phone", $now + Room::COUNTDOWN, $totals[$phone], $now + Room::COUNTDOWN + $second);
             }
             $room->tick($now + Room::COUNTDOWN + $second + 0.5);
         }
-        $room->tick($now + Room::COUNTDOWN + 60);
+        $room->tick($now + Room::COUNTDOWN + 60 + Room::GRACE);
     }
 }

@@ -46,17 +46,18 @@ final class PlayControllerTest extends WebTestCase
     }
 
     /**
-     * Taps are checked before any task is sent to the room worker.
+     * Totals are checked before any task is sent to the room worker.
      */
-    public function testInvalidTapsAreRefused()
+    public function testInvalidTotalsAreRefused()
     {
         $client = static::createClient();
 
         foreach ([
-            ['phone' => '', 'taps' => 1],
-            ['phone' => 'a', 'taps' => -1],
-            ['phone' => 'a', 'taps' => 21],
-            ['phone' => str_repeat('a', 65), 'taps' => 1],
+            ['phone' => '', 'race' => 1.5, 'total' => 1],
+            ['phone' => 'a', 'race' => 1.5, 'total' => -1],
+            ['phone' => 'a', 'race' => 1.5, 'total' => 100_001],
+            ['phone' => 'a', 'race' => -1, 'total' => 1],
+            ['phone' => str_repeat('a', 65), 'race' => 1.5, 'total' => 1],
         ] as $batch) {
             $client->jsonRequest('POST', '/play/taps', $batch);
             $this->assertResponseStatusCodeSame(422, json_encode($batch));

@@ -25,15 +25,15 @@ final class SimulateAudienceCommand
         #[Option('How many phones')] int $phones = 200,
         #[Option('Taps per second of each phone during a race')] float $taps = 6.0,
         #[Option('Seconds to run, 0 for until interrupted')] int $seconds = 0,
-        #[Option('Send the batches of a race without taps: its load, without touching the record')] bool $empty = false,
+        #[Option('Send the totals of a race without taps: its load, without touching the record')] bool $empty = false,
     ): int {
         $client = HttpClient::create(['headers' => ['Content-Type' => 'application/json']], max(6, $phones));
         $fleet = [];
         for ($i = 0; $i < $phones; ++$i) {
-            $fleet[] = ['phone' => 'sim-'.bin2hex(random_bytes(6)), 'carry' => 0.0, 'hello' => $i % 30];
+            $fleet[] = ['phone' => 'sim-'.bin2hex(random_bytes(6)), 'carry' => 0.0, 'hello' => $i % 30, 'race' => null, 'total' => 0, 'sent' => 0, 'sendAt' => 0.0];
         }
 
-        $io->writeln(\sprintf('%d phones on %s, %s during races. Ctrl+C to stop.', $phones, $url, $empty ? 'batches without taps' : \sprintf('%.1f taps/s each', $taps)));
+        $io->writeln(\sprintf('%d phones on %s, %s during races. Ctrl+C to stop.', $phones, $url, $empty ? 'totals without taps' : \sprintf('%.1f taps/s each', $taps)));
 
         $until = $seconds ? microtime(true) + $seconds : \INF;
         $pending = [];
@@ -53,24 +53,29 @@ final class SimulateAudienceCommand
             }
             $now = microtime(true) + ($offset ?? 0);
             $racing = $room && 'race' === $room['phase'] && $now >= $room['startsAt'] && $now < $room['endsAt'];
+            // the totals count until a few seconds past the end
+            $counting = $room && 'race' === $room['phase'] && $now >= $room['startsAt'] && $now < $room['closesAt'];
 
             foreach ($fleet as &$phone) {
-                $count = 0;
-                if ($racing && $empty) {
-                    // a batch every half second, like a phone that taps, with no tap
-                    $pending[] = $client->request('POST', $url.'/play/taps', ['json' => ['phone' => $phone['phone'], 'taps' => 0]]);
-                    ++$stats['sent'];
-                    continue;
+                if ($room && $phone['race'] !== $room['startsAt']) {
+                    // a new race, from zero: the first send at a random moment of the first interval
+                    $phone = ['race' => $room['startsAt'], 'total' => 0, 'sent' => 0, 'sendAt' => $room['startsAt'] + lcg_value() * $room['sendEvery']] + $phone;
                 }
-                if ($racing) {
+                if ($racing && !$empty) {
                     $phone['carry'] += $taps / 2 * (0.5 + lcg_value());
-                    $count = min(20, (int) $phone['carry']);
+                    $phone['total'] += $count = (int) $phone['carry'];
                     $phone['carry'] -= $count;
                 }
-                // real phones follow the room on the hub, which counts them; these
-                // don't, so they say hello every 15 seconds, spread over the phones
-                if ($count || $round % 30 === $phone['hello']) {
-                    $pending[] = $client->request('POST', $url.'/play/taps', ['json' => ['phone' => $phone['phone'], 'taps' => $count]]);
+                // the total, as often as the room asks, like real phones
+                if ($counting && $now >= $phone['sendAt'] && ($empty || $phone['total'] > $phone['sent'])) {
+                    $pending[] = $client->request('POST', $url.'/play/taps', ['json' => ['phone' => $phone['phone'], 'race' => $room['startsAt'], 'total' => $phone['total']]]);
+                    ++$stats['sent'];
+                    $phone['sent'] = $phone['total'];
+                    $phone['sendAt'] = $now + $room['sendEvery'] * (0.75 + lcg_value() / 2);
+                } elseif (!$counting && $round % 30 === $phone['hello']) {
+                    // real phones follow the room on the hub, which counts them; these
+                    // don't, so they say hello every 15 seconds, spread over the phones
+                    $pending[] = $client->request('POST', $url.'/play/taps', ['json' => ['phone' => $phone['phone']]]);
                     ++$stats['sent'];
                 }
             }
@@ -90,6 +95,13 @@ final class SimulateAudienceCommand
         }
 
         $this->collect($client, $pending, microtime(true) + 5, $stats);
+
+        // what these phones tapped in the last race, against what the room counted, real phones included
+        try {
+            $room = $client->request('GET', $url.'/room.json')->toArray();
+            $io->writeln(\sprintf('Last race: %d taps made by these phones, %d counted by the room.', array_sum(array_column($fleet, 'total')), $room['taps']));
+        } catch (ExceptionInterface) {
+        }
 
         return Command::SUCCESS;
     }

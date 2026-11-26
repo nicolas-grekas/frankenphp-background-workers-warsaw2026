@@ -38,9 +38,9 @@ final class PlayController extends AbstractController
     }
 
     /**
-     * Counts the taps of a phone: a task for the room worker, which owns the
-     * scores. When it can't pick the task up in time, the phone sends the
-     * taps again with its next batch.
+     * Counts the total of a phone: a task for the room worker, which owns the
+     * scores. When it can't pick the task up in time, the phone sends its
+     * total again later.
      */
     #[Route('/play/taps', name: 'play_taps', methods: ['POST'])]
     public function taps(#[MapRequestPayload] TapBatch $batch, RoomTasks $tasks): JsonResponse
@@ -59,6 +59,6 @@ final class PlayController extends AbstractController
     public function room(): JsonResponse
     {
         // the same for everyone, for a second
-        return (new JsonResponse($this->room->snapshot()))->setPublic()->setMaxAge(1);
+        return (new JsonResponse(Room::forScreen($this->room->snapshot())))->setPublic()->setMaxAge(1);
     }
 }

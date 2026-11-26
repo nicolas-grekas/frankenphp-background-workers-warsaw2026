@@ -30,6 +30,12 @@ final class RoomWorker implements BackgroundWorker
     /** @var array{run: string, total: int}|null The changes of Wikipedia counted last */
     private ?array $counted = null;
 
+    /** When the phones last got the room, and in which phase of which race */
+    private float $phonesAt = 0;
+    private string $phonesGot = '';
+    /** @var array{humans: int, bots: int} The changes of Wikipedia since the phones last got the room */
+    private array $lights = ['humans' => 0, 'bots' => 0];
+
     public function __construct(
         private readonly RecordStore $records,
         private readonly HubSubscribers $subscribers,
@@ -44,7 +50,7 @@ final class RoomWorker implements BackgroundWorker
         $every = 1 / Room::BUCKETS_PER_SECOND;
 
         // every namespace is published before the first tick()
-        $this->publish($handle, $room, $run);
+        $this->publish($handle, $room, $run, true);
         $next = microtime(true) + $every;
         $counted = 0.0;
 
@@ -77,7 +83,7 @@ final class RoomWorker implements BackgroundWorker
         }
 
         // drained: a restart, a deploy, the shutdown; the next run resumes from here
-        $this->publish($handle, $room, $run);
+        $this->publish($handle, $room, $run, true);
     }
 
     private function resume(): Room
@@ -101,6 +107,7 @@ final class RoomWorker implements BackgroundWorker
     {
         if ('lights' !== $room->phase()) {
             $this->counted = null;
+            $this->lights = ['humans' => 0, 'bots' => 0];
 
             return;
         }
@@ -112,6 +119,8 @@ final class RoomWorker implements BackgroundWorker
         // the last minute tells humans from bots
         $humans = (int) round($changes * $wiki['humans'] / max(1, $wiki['humans'] + $wiki['bots']));
         $room->changes($humans, $changes - $humans);
+        $this->lights['humans'] += $humans;
+        $this->lights['bots'] += $changes - $humans;
     }
 
     private function handle(Room $room, ReceivedTaskHandle $task): void
@@ -121,7 +130,8 @@ final class RoomWorker implements BackgroundWorker
         $now = microtime(true);
 
         if (self::PLAY === $task->getNamespace()) {
-            $task->complete(['counted' => $room->tap($payload['phone'], $payload['taps'], $now)]);
+            // the total the race counted, and when to send the next one
+            $task->complete(['counted' => $room->tap($payload['phone'], $payload['race'], $payload['total'], $now), 'next' => $room->sendEvery()]);
 
             return;
         }
@@ -136,14 +146,28 @@ final class RoomWorker implements BackgroundWorker
         $task->complete(['phase' => $room->phase()]);
     }
 
-    private function publish(WorkerHandle $handle, Room $room, string $run): void
+    /**
+     * The room for the next run and the requests, and for the deck, four times
+     * a second. Phones get it once a second, and at once when the phase or the
+     * race changes: each update costs the hub some CPU for each phone, and
+     * phones move their clocks themselves in between.
+     */
+    private function publish(WorkerHandle $handle, Room $room, string $run, bool $phones = false): void
     {
-        $snapshot = ['run' => $run] + $room->snapshot(microtime(true));
+        $now = microtime(true);
+        $snapshot = ['run' => $run] + $room->snapshot($now);
         $handle->setVars(self::VARS, $snapshot);
+        $got = $snapshot['phase'].' '.$snapshot['startsAt'];
 
         try {
-            mercure_publish(self::TOPIC, json_encode(Room::forPhones($snapshot), \JSON_THROW_ON_ERROR), type: 'room');
-            mercure_publish(self::SCREEN_TOPIC, json_encode($snapshot, \JSON_THROW_ON_ERROR), type: 'room');
+            mercure_publish(self::SCREEN_TOPIC, json_encode(Room::forScreen($snapshot), \JSON_THROW_ON_ERROR), type: 'room');
+            if ($phones || $got !== $this->phonesGot || $now >= $this->phonesAt + 1) {
+                // the lights of the whole second
+                mercure_publish(self::TOPIC, json_encode(['lights' => $this->lights] + Room::forPhones($snapshot), \JSON_THROW_ON_ERROR), type: 'room');
+                $this->phonesAt = $now;
+                $this->phonesGot = $got;
+                $this->lights = ['humans' => 0, 'bots' => 0];
+            }
         } catch (\RuntimeException) {
             // no hub: phones and the deck poll /room.json instead
         }
