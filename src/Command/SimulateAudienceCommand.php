@@ -25,6 +25,7 @@ final class SimulateAudienceCommand
         #[Option('How many phones')] int $phones = 200,
         #[Option('Taps per second of each phone during a race')] float $taps = 6.0,
         #[Option('Seconds to run, 0 for until interrupted')] int $seconds = 0,
+        #[Option('Send the batches of a race without taps: its load, without touching the record')] bool $empty = false,
     ): int {
         $client = HttpClient::create(['headers' => ['Content-Type' => 'application/json']], max(6, $phones));
         $fleet = [];
@@ -32,7 +33,7 @@ final class SimulateAudienceCommand
             $fleet[] = ['phone' => 'sim-'.bin2hex(random_bytes(6)), 'carry' => 0.0, 'hello' => $i % 30];
         }
 
-        $io->writeln(\sprintf('%d phones on %s, %.1f taps/s each during races. Ctrl+C to stop.', $phones, $url, $taps));
+        $io->writeln(\sprintf('%d phones on %s, %s during races. Ctrl+C to stop.', $phones, $url, $empty ? 'batches without taps' : \sprintf('%.1f taps/s each', $taps)));
 
         $until = $seconds ? microtime(true) + $seconds : \INF;
         $pending = [];
@@ -55,6 +56,12 @@ final class SimulateAudienceCommand
 
             foreach ($fleet as &$phone) {
                 $count = 0;
+                if ($racing && $empty) {
+                    // a batch every half second, like a phone that taps, with no tap
+                    $pending[] = $client->request('POST', $url.'/play/taps', ['json' => ['phone' => $phone['phone'], 'taps' => 0]]);
+                    ++$stats['sent'];
+                    continue;
+                }
                 if ($racing) {
                     $phone['carry'] += $taps / 2 * (0.5 + lcg_value());
                     $count = min(20, (int) $phone['carry']);
