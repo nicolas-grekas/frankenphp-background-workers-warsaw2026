@@ -109,21 +109,34 @@ localhost either way.
 `php bin/console app:audience:simulate --phones=300` sends phones that aren't
 there: they tap during races, and say hello every 15 seconds since they don't
 follow the hub. To rehearse, to load the server, and as the fallback when the
-network of the room fails. On this laptop, 300 of them racing make 600 requests
-and up to 2,300 taps a second, at 60 to 100 ms, and a restart in the middle of
-a race fails none of them: the requests wait for the new run.
+network of the room fails; `--empty` sends the totals of a race without taps,
+its load without touching the record. On this laptop, 300 of them racing send
+30 to 45 requests a second, at about 10 ms, and the room counts every tap they
+make: the command says so at the end.
 
-A room full of phones does everything at once: on live.symfony.com, the first
-scan of the QR code killed the server, which had too many threads for its
-container. So a phone costs as little as it can. The router of the platform
-keeps `/play` 10 seconds and `/room.json` a second. A phone sends nothing but
-its taps, twice a second during a race: the room worker counts the phones from
-the subscriptions of the hub, once a second, which takes `subscriptions` and a
-`subscriber_jwt` in the `mercure` block of the Caddyfile, and the
-`MERCURE_URL` and `MERCURE_SUBSCRIBER_JWT_KEY` variables. A send that fails is
-retried later and later, up to 30 seconds, and a phone that loses the hub
-reconnects 5 to 20 seconds later, at a random moment, so that the room never
-comes back at once.
+A room full of phones does everything at once: on live.symfony.com, where
+the app gets 0.4 CPU, the first scan of the QR code killed the server. So a
+phone costs as little as it can:
+
+- the router of the platform keeps `/play` 10 seconds and `/room.json` a
+  second;
+- the hub pushes the room to phones once a second, and at once when the phase
+  or the race changes, and phones move their clocks themselves in between:
+  each update costs the hub about 130 µs of CPU per phone;
+- a phone sends nothing outside a race, as the room worker counts the phones
+  from the subscriptions of the hub, which takes `subscriptions` and a
+  `subscriber_jwt` in the `mercure` block of the Caddyfile, and the
+  `MERCURE_URL` and `MERCURE_SUBSCRIBER_JWT_KEY` variables;
+- during a race, a phone sends its total, not its last taps, as often as the
+  room tells it: the room aims at 40 sends a second whatever the number of
+  phones. A total sent twice, or lost, changes nothing, and the room counts
+  totals for 12 seconds past the end, so that the last taps count too;
+- a send that fails is retried later and later, up to 30 seconds, and a phone
+  that loses the hub reconnects 5 to 20 seconds later, at a random moment, so
+  that the room never comes back at once.
+
+On a copy of live.symfony.com, 500 phones racing while following the hub take
+0.2 CPU, against about 2.4 before.
 
 ### On live.symfony.com
 
@@ -224,7 +237,7 @@ and page view APIs with Symfony's HttpClient, reporting each step with
 analysis stops.
 
 [PlayController](src/Controller/PlayController.php) serves `/play` and takes
-the taps of the phones, a batch every half second during a race. [RoomTasks](src/Room/RoomTasks.php) sends each batch to the
+the totals of the phones during a race. [RoomTasks](src/Room/RoomTasks.php) sends each total to the
 room worker as a task: requests can't write the room, they ask its owner.
 [RoomWorker](src/Room/RoomWorker.php) waits in `tick()` for the next task or
 the next quarter of a second, counts the taps in [Room](src/Room/Room.php), the
