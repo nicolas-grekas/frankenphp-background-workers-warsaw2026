@@ -12,11 +12,13 @@ Warsaw 2026: the slides are served by the app they talk about, and the live
 ones show it running.
 
 It needs FrankenPHP with background workers, shared vars and tasks
-(php/frankenphp#2617, #2635 and #2636). On this machine:
+(php/frankenphp#2617, #2635 and #2636). On this machine, the static binary
+that live.symfony.com runs too (the older build of the playground refuses the
+hub configuration of the Caddyfile, see "The room"):
 
 ```console
 cd ~/Code/frankenphp-wikipedia-live
-~/Code/frankenphp-bg-playground/frankenphp run
+~/Code/frankenphp-bg-playground/dist/frankenphp-linux-x86_64 run
 ```
 
 Then open http://localhost:8080 for the dashboard, http://localhost:8080/talk
@@ -105,11 +107,23 @@ push to every phone then goes through its uplink. Keep the admin API on
 localhost either way.
 
 `php bin/console app:audience:simulate --phones=300` sends phones that aren't
-there: they say hello, and tap during races. To rehearse, to load the server,
-and as the fallback when the network of the room fails. On this laptop, 300 of
-them make about 1,100 requests a second at about 45 ms, up to 1,600 requests
-and 2,000 taps a second at the peak, and a restart in the middle of a race
-fails none of them: the requests wait for the new run.
+there: they tap during races, and say hello every 15 seconds since they don't
+follow the hub. To rehearse, to load the server, and as the fallback when the
+network of the room fails. On this laptop, 300 of them racing make 600 requests
+and up to 2,300 taps a second, at 60 to 100 ms, and a restart in the middle of
+a race fails none of them: the requests wait for the new run.
+
+A room full of phones does everything at once: on live.symfony.com, the first
+scan of the QR code killed the server, which had too many threads for its
+container. So a phone costs as little as it can. The router of the platform
+keeps `/play` 10 seconds and `/room.json` a second. A phone sends nothing but
+its taps, twice a second during a race: the room worker counts the phones from
+the subscriptions of the hub, once a second, which takes `subscriptions` and a
+`subscriber_jwt` in the `mercure` block of the Caddyfile, and the
+`MERCURE_URL` and `MERCURE_SUBSCRIBER_JWT_KEY` variables. A send that fails is
+retried later and later, up to 30 seconds, and a phone that loses the hub
+reconnects 5 to 20 seconds later, at a random moment, so that the room never
+comes back at once.
 
 ### On live.symfony.com
 
@@ -210,11 +224,11 @@ and page view APIs with Symfony's HttpClient, reporting each step with
 analysis stops.
 
 [PlayController](src/Controller/PlayController.php) serves `/play` and takes
-the taps of the phones, a batch every quarter of a second, a hello every 5
-seconds otherwise. [RoomTasks](src/Room/RoomTasks.php) sends each batch to the
+the taps of the phones, a batch every half second during a race. [RoomTasks](src/Room/RoomTasks.php) sends each batch to the
 room worker as a task: requests can't write the room, they ask its owner.
 [RoomWorker](src/Room/RoomWorker.php) waits in `tick()` for the next task or
-the next quarter of a second, counts the taps in [Room](src/Room/Room.php), and
+the next quarter of a second, counts the taps in [Room](src/Room/Room.php), the
+phones from the subscriptions of the hub with [HubSubscribers](src/Room/HubSubscribers.php), and
 publishes the room with `setVars()` and to the hub, a small payload for the
 phones and the whole of it for the deck. One thread owns the count: no lock,
 no Redis. When it starts after a restart, it reads its own last snapshot with

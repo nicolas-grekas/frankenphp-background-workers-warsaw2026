@@ -7,9 +7,15 @@
 }
 
 http://localhost:8080 {
-	# browsers subscribe without a token, the firehose publishes in-process
+	# browsers subscribe without a token, the firehose publishes in-process.
+	# The room worker reads the subscriptions with a token signed with the key
+	# of the subscribers, as on live.symfony.com: one without an issuer, which
+	# compatibility mode accepts
 	mercure {
+		protocol_version_compatibility 8
 		anonymous
+		subscriber_jwt {$MERCURE_SUBSCRIBER_JWT_KEY:!ChangeThisMercureHubJWTSecretKey!}
+		subscriptions
 	}
 
 	# the deck gets edited while rehearsing: browsers always revalidate assets

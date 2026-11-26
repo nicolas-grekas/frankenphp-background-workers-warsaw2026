@@ -31,8 +31,8 @@ final class Room
 
     private const PHASES = ['lobby', 'race', 'over', 'lights'];
 
-    /** Seconds after which a silent phone counts as gone, phones say hello every 5 */
-    private const PHONE_TIMEOUT = 6;
+    /** Seconds after which a phone that stopped sending counts as gone */
+    public const PHONE_TIMEOUT = 20;
 
     /** Buckets in the timeline: a minute */
     private const TIMELINE = 240;
@@ -52,8 +52,10 @@ final class Room
     /** @var array{humans: int, bots: int} the changes of Wikipedia of the last quarter of a second */
     private array $lights = ['humans' => 0, 'bots' => 0];
 
-    /** @var array<string, array{seen: float, second: int, count: int}> */
+    /** @var array<string, array{seen: float, second: int, count: int}> The phones that sent taps or hellos */
     private array $phones = [];
+    /** The phones following the room on the hub, when it tells */
+    private ?int $following = null;
     private int $bucketTaps = 0;
     private int $bucketTasks = 0;
 
@@ -168,6 +170,16 @@ final class Room
         return $taps;
     }
 
+    /**
+     * The phones following the room on the hub, tapping or not: they count
+     * as in. A phone counts as long as it sends taps or hellos too, for when
+     * the hub can't tell, and for the simulated phones, which don't follow it.
+     */
+    public function following(?int $phones): void
+    {
+        $this->following = $phones;
+    }
+
     public function countTask(): void
     {
         ++$this->tasks;
@@ -208,7 +220,7 @@ final class Room
         if ($this->racing($now)) {
             $this->peaks['rate'] = max($this->peaks['rate'], self::perSecond($this->timeline));
             $this->peaks['tasks'] = max($this->peaks['tasks'], self::perSecond($this->tasksTimeline));
-            $this->peaks['phones'] = max($this->peaks['phones'], \count($this->phones));
+            $this->peaks['phones'] = max($this->peaks['phones'], $this->phoneCount());
         } elseif ('race' === $this->phase && $now >= $this->endsAt) {
             $this->phase = 'over';
             $seconds = $this->wikiSeconds();
@@ -234,7 +246,7 @@ final class Room
             'wikiRate' => self::WIKI_RATE,
             'taps' => $this->taps,
             'wikiSeconds' => $this->wikiSeconds(),
-            'phones' => \count($this->phones),
+            'phones' => $this->phoneCount(),
             'rate' => self::perSecond($this->timeline),
             'timeline' => $this->timeline,
             'tasks' => $this->tasks,
@@ -259,6 +271,11 @@ final class Room
     public static function forPhones(array $snapshot): array
     {
         return array_intersect_key($snapshot, array_flip(['run', 'now', 'phase', 'startsAt', 'endsAt', 'target', 'wikiRate', 'taps', 'wikiSeconds', 'phones', 'record', 'newRecord', 'lights']));
+    }
+
+    private function phoneCount(): int
+    {
+        return max(\count($this->phones), $this->following ?? 0);
     }
 
     /**

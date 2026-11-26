@@ -5,7 +5,8 @@ namespace App\Room;
 use Symfony\Component\Validator\Constraints as Assert;
 
 /**
- * The taps of a phone during the last quarter of a second, none for a hello.
+ * The taps of a phone during the last half second, none for a hello of the
+ * simulated phones.
  */
 final class TapBatch
 {

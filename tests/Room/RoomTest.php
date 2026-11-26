@@ -47,6 +47,19 @@ final class RoomTest extends TestCase
         $this->assertSame(0.5, $room->snapshot(self::NOW)['wikiSeconds']);
     }
 
+    public function testThePhonesFollowingTheHubCountAsIn()
+    {
+        $room = new Room();
+        $room->tap('a', 0, self::NOW);
+        $this->assertSame(1, $room->snapshot(self::NOW)['phones'], 'a hello of a simulated phone');
+
+        $room->following(250);
+        $this->assertSame(250, $room->snapshot(self::NOW)['phones']);
+
+        $room->following(null);
+        $this->assertSame(1, $room->snapshot(self::NOW)['phones'], 'the hub can\'t tell');
+    }
+
     public function testTheRaceEndsAndPhonesLeave()
     {
         $room = new Room();
@@ -59,7 +72,10 @@ final class RoomTest extends TestCase
 
         $room->tick(self::NOW + Room::COUNTDOWN + 11);
         $this->assertSame('over', $room->phase());
-        $this->assertSame(0, $room->snapshot(self::NOW)['phones'], 'silent for more than 6 seconds');
+        $this->assertSame(1, $room->snapshot(self::NOW)['phones'], 'between two hellos');
+
+        $room->tick(self::NOW + 7 + Room::PHONE_TIMEOUT + 1);
+        $this->assertSame(0, $room->snapshot(self::NOW)['phones'], 'silent for longer than between two hellos');
     }
 
     public function testTheBestRaceIsTheRecord()

@@ -27,6 +27,7 @@ final class PlayControllerTest extends WebTestCase
         $this->assertCount(1, $crawler->filter('[data-action="tap"]'));
         $this->assertSame('/.well-known/mercure?match=room', $crawler->filter('#play')->attr('data-hub'));
         $this->assertSame('lobby', json_decode($crawler->filter('#play')->attr('data-room'), true)['phase']);
+        $this->assertResponseHeaderSame('Cache-Control', 'max-age=10, public', 'the same page for every phone');
     }
 
     /**
@@ -38,6 +39,7 @@ final class PlayControllerTest extends WebTestCase
         $client->request('GET', '/room.json');
 
         $this->assertResponseIsSuccessful();
+        $this->assertResponseHeaderSame('Cache-Control', 'max-age=1, public');
         $room = json_decode($client->getResponse()->getContent(), true);
         $this->assertSame(Room::TARGET, $room['target']);
         $this->assertArrayHasKey('timeline', $room);

@@ -29,7 +29,7 @@ final class SimulateAudienceCommand
         $client = HttpClient::create(['headers' => ['Content-Type' => 'application/json']], max(6, $phones));
         $fleet = [];
         for ($i = 0; $i < $phones; ++$i) {
-            $fleet[] = ['phone' => 'sim-'.bin2hex(random_bytes(6)), 'carry' => 0.0, 'hello' => $i % 20];
+            $fleet[] = ['phone' => 'sim-'.bin2hex(random_bytes(6)), 'carry' => 0.0, 'hello' => $i % 30];
         }
 
         $io->writeln(\sprintf('%d phones on %s, %.1f taps/s each during races. Ctrl+C to stop.', $phones, $url, $taps));
@@ -42,7 +42,7 @@ final class SimulateAudienceCommand
 
         for ($next = microtime(true); microtime(true) < $until; ++$round) {
             // the phase of the room, once a second
-            if (0 === $round % 4) {
+            if (0 === $round % 2) {
                 try {
                     $room = $client->request('GET', $url.'/room.json')->toArray();
                     $offset = $room['now'] - microtime(true);
@@ -56,26 +56,27 @@ final class SimulateAudienceCommand
             foreach ($fleet as &$phone) {
                 $count = 0;
                 if ($racing) {
-                    $phone['carry'] += $taps / 4 * (0.5 + lcg_value());
+                    $phone['carry'] += $taps / 2 * (0.5 + lcg_value());
                     $count = min(20, (int) $phone['carry']);
                     $phone['carry'] -= $count;
                 }
-                // a hello every 5 seconds, spread over the phones
-                if ($count || $round % 20 === $phone['hello']) {
+                // real phones follow the room on the hub, which counts them; these
+                // don't, so they say hello every 15 seconds, spread over the phones
+                if ($count || $round % 30 === $phone['hello']) {
                     $pending[] = $client->request('POST', $url.'/play/taps', ['json' => ['phone' => $phone['phone'], 'taps' => $count]]);
                     ++$stats['sent'];
                 }
             }
             unset($phone);
 
-            // collects the answers until the next quarter of a second
-            $next += 0.25;
+            // collects the answers until the next half second, as phones send twice a second
+            $next += 0.5;
             $pending = $this->collect($client, $pending, $next, $stats);
             if (0 < $wait = $next - microtime(true)) {
                 usleep((int) (1e6 * $wait));
             }
 
-            if (0 === $round % 4) {
+            if (0 === $round % 2) {
                 $io->writeln(\sprintf('%s  %-5s  sent %5d  ok %5d  failed %4d  %5.1f ms avg', date('H:i:s'), $room['phase'] ?? '?', $stats['sent'], $stats['ok'], $stats['failed'], $stats['ok'] ? 1000 * $stats['time'] / $stats['ok'] : 0));
                 $stats = ['sent' => 0, 'ok' => 0, 'failed' => 0, 'time' => 0.0];
             }

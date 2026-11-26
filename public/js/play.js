@@ -1,6 +1,8 @@
 // The phone side of the room: the race and the lights. Taps are counted here
-// and sent four times a second, a hello every 5 seconds otherwise; the room
-// comes from the hub.
+// and sent twice a second during a race, nothing otherwise: the room comes from
+// the hub, which also tells the server how many phones follow it. A room full
+// of phones does everything at once, so whatever can wait waits a random
+// moment: a send that failed, a reconnection to the hub.
 import { clock, resultLine, words } from './wiki-time.js';
 
 const root = document.getElementById('play');
@@ -23,7 +25,11 @@ let pending = 0; // taps not sent yet
 // the taps the room counted in its last race, kept across reloads of the page
 let counted = storage.race === String(room.startsAt) ? Number(storage.counted) || 0 : 0;
 let sending = false;
-let lastSent = 0;
+
+const random = (min, max) => min + Math.random() * (max - min);
+// after a failed send, the next one waits up to 30 seconds, longer each time
+let failures = 0;
+let retryAt = 0;
 
 const serverNow = () => Date.now() / 1000 + offset;
 const all = (name) => root.querySelectorAll(`[data-play="${name}"]`);
@@ -83,26 +89,27 @@ function light({ humans, bots }) {
 }
 
 async function flush() {
-    if (sending) return;
-    if (!pending && Date.now() - lastSent < 5000) return;
+    if (sending || !pending || Date.now() < retryAt) return;
 
     const taps = Math.min(pending, 20);
     pending -= taps;
     sending = true;
-    lastSent = Date.now();
     try {
         const response = await fetch(root.dataset.taps, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ phone: storage.phone, taps }),
+            signal: AbortSignal.timeout?.(10000),
         });
         if (!response.ok) throw new Error(`HTTP ${response.status}`);
         counted += (await response.json()).counted;
         storage.race = String(room.startsAt);
         storage.counted = String(counted);
+        failures = 0;
     } catch {
-        // the server restarts, or the network hiccups: sent again next time
+        // the server is busy or restarts, or the network hiccups: sent again later
         pending += taps;
+        retryAt = Date.now() + random(0.5, 1) * Math.min(30000, 1000 * 2 ** failures++);
     } finally {
         sending = false;
     }
@@ -137,26 +144,34 @@ for (const type of ['selectstart', 'contextmenu']) document.addEventListener(typ
 
 document.addEventListener('visibilitychange', () => 'visible' === document.visibilityState && stayAwake());
 
-// the hub pushes the room four times a second, /room.json when out of reach
-const source = new EventSource(root.dataset.hub);
-let failures = 0;
-source.addEventListener('room', (event) => {
-    failures = 0;
-    update(JSON.parse(event.data));
-});
-source.onerror = () => {
-    if (++failures < 5) return;
-    source.close();
-    setInterval(async () => {
+// the hub pushes the room four times a second. After a network error, the
+// browser reconnects by itself; after an error status, like that of a server
+// restarting, it gives up, and the page reconnects 5 to 20 seconds later
+let pushedAt = Date.now();
+function follow() {
+    const source = new EventSource(root.dataset.hub);
+    source.addEventListener('room', (event) => {
+        pushedAt = Date.now();
+        update(JSON.parse(event.data));
+    });
+    source.onerror = () => EventSource.CLOSED === source.readyState && setTimeout(follow, random(5000, 20000));
+}
+follow();
+
+// without a push for 10 seconds, the room from /room.json, every 10 to 20
+async function poll() {
+    if (Date.now() - pushedAt > 10000) {
         try {
             update(await (await fetch(root.dataset.fallback)).json());
         } catch {
-            // next second
+            // the next time
         }
-    }, 1000);
-};
+    }
+    setTimeout(poll, random(10000, 20000));
+}
+setTimeout(poll, random(10000, 20000));
 
 stayAwake();
-setInterval(flush, 250);
+setInterval(flush, 500);
 setInterval(draw, 200);
 draw();

@@ -32,6 +32,7 @@ final class RoomWorker implements BackgroundWorker
 
     public function __construct(
         private readonly RecordStore $records,
+        private readonly HubSubscribers $subscribers,
     ) {
     }
 
@@ -45,6 +46,7 @@ final class RoomWorker implements BackgroundWorker
         // every namespace is published before the first tick()
         $this->publish($handle, $room, $run);
         $next = microtime(true) + $every;
+        $counted = 0.0;
 
         // waits for the next task, the drain, or the next quarter of a second
         while ($handle->tick(max(0.0, $next - microtime(true)))) {
@@ -53,6 +55,11 @@ final class RoomWorker implements BackgroundWorker
             }
 
             if (($now = microtime(true)) >= $next) {
+                // the phones in the room, from the hub they follow, once a second
+                if ($now >= $counted + 1) {
+                    $room->following($this->subscribers->count(self::TOPIC));
+                    $counted = $now;
+                }
                 $room->tick($now);
                 $this->countChanges($room);
                 $this->publish($handle, $room, $run);

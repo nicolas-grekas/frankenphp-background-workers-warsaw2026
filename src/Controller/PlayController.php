@@ -23,13 +23,18 @@ final class PlayController extends AbstractController
     ) {
     }
 
+    /**
+     * The same page for every phone, which the hub brings up to date: caches
+     * in front of the app may keep it a few seconds, so that a room scanning
+     * the QR code at once doesn't reach PHP once per phone.
+     */
     #[Route('/play', name: 'play', methods: ['GET'])]
     public function play(): Response
     {
         return $this->render('play.html.twig', [
             'room' => Room::forPhones($this->room->snapshot()),
             'topic' => RoomWorker::TOPIC,
-        ]);
+        ])->setPublic()->setMaxAge(10);
     }
 
     /**
@@ -53,6 +58,7 @@ final class PlayController extends AbstractController
     #[Route('/room.json', name: 'room', methods: ['GET'])]
     public function room(): JsonResponse
     {
-        return new JsonResponse($this->room->snapshot());
+        // the same for everyone, for a second
+        return (new JsonResponse($this->room->snapshot()))->setPublic()->setMaxAge(1);
     }
 }
