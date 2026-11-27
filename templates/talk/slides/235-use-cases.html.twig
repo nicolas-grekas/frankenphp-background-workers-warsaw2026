@@ -1,0 +1,15 @@
+{% block slide %}
+<h2>A few ideas</h2>
+<div class="cols ideas" style="--cols: 3">
+    <div class="box step"><h3>Wait</h3><p>LLM calls, streamed token by token</p><p>Exports with a progress bar</p></div>
+    <div class="box step"><h3>Watch</h3><p>LISTEN/NOTIFY, Kafka, MQTT</p><p>Scheduler and Messenger, without supervisord</p></div>
+    <div class="box step"><h3>Remember</h3><p>Feature flags</p><p>Secrets and KMS keys, without a circuit breaker</p></div>
+</div>
+{% endblock %}
+
+{% block notes %}
+<p>A few hints of where this fits, beyond a dashboard.</p>
+<p>Wait: a pool that calls an LLM and streams the tokens back to the request, or an export that reports its progress.</p>
+<p>Watch: whatever pushes data at you, Postgres LISTEN/NOTIFY, Kafka, MQTT; and Symfony Scheduler or Messenger consumers, without supervisord.</p>
+<p>Remember: feature flags, secrets and KMS keys, fetched once and kept warm: no call per request, so no circuit breaker around it.</p>
+{% endblock %}

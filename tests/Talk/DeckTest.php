@@ -32,9 +32,9 @@ final class DeckTest extends KernelTestCase
 
         $names = array_column($slides, 'name');
         $this->assertSame(
-            ['210-tasks-costs', '230-numbers', '240-next-step', '242-alternatives', '244-three-servers', '246-when-you-need-it', '250-want', '255-reveal', '260-thanks'],
+            ['210-tasks-costs', '230-numbers', '235-use-cases', '240-next-step', '242-alternatives', '244-three-servers', '246-when-you-need-it', '250-want', '255-reveal', '260-thanks'],
             \array_slice($names, array_search('210-tasks-costs', $names, true)),
-            'the numbers, then why this step, on three servers too, and complexity when you need it',
+            'the numbers, a few ideas, then why this step, on three servers too, and complexity when you need it',
         );
         $this->assertStringContainsString('<div class="step ours"><b>Background workers</b>', $byName['242-alternatives']);
         $this->assertStringContainsString('<div class="node-box"><small>node 3</small>', $byName['244-three-servers']);
