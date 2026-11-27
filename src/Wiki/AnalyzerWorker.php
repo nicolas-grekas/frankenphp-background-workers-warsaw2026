@@ -14,8 +14,6 @@ use Symfony\Component\DependencyInjection\Attribute\AsTaggedItem;
 #[AsTaggedItem('analyzer')]
 final class AnalyzerWorker implements BackgroundWorker
 {
-    public const TASKS = 'wiki.analyze';
-
     public function __construct(
         private readonly PageAnalyzer $analyzer,
     ) {

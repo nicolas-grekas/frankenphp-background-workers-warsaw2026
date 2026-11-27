@@ -9,8 +9,6 @@ use FrankenPHP\SentTaskHandle;
  */
 final class PageAnalysis
 {
-    private const PICKUP_TIMEOUT = 5.0;
-
     /**
      * @return \Generator<int, array<string, mixed>> The progress of the analysis, then its report or its error
      */
@@ -18,10 +16,10 @@ final class PageAnalysis
     {
         // queues the task and returns: a saturated pool that can't take it in
         // time refuses it, read() throws, nothing piles up past the timeout
-        $task = new SentTaskHandle(AnalyzerWorker::TASKS, [
+        $task = new SentTaskHandle('wiki.analyze', [
             'domain' => $domain,
             'title' => $title,
-        ], pickupTimeout: self::PICKUP_TIMEOUT);
+        ], pickupTimeout: 5.0);
 
         // dropping the handle, when the browser goes away, abandons the task
         while (null !== $update = $task->read()) {
