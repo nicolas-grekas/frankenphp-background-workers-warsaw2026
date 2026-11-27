@@ -1,0 +1,23 @@
+{% block slide %}
+<h2>Prefer an event loop? The handle is a stream</h2>
+{% apply highlight('php', '4-8') %}
+use Revolt\EventLoop;
+
+$handle = new FrankenPHP\WorkerHandle();
+EventLoop::onReadable($handle->getStream(), function () use ($handle) {
+    if (!$handle->tick()) {
+        EventLoop::getDriver()->stop();   // drained: the script returns
+    }
+});
+
+// your own watchers: sockets, streams, timers...
+
+EventLoop::run();
+{% endapply %}
+<p class="caption">Revolt, the loop of amphp. <strong>ReactPHP, <code>stream_select()</code> or <code>Io\Poll</code> on PHP 8.6</strong> take the same stream.</p>
+{% endblock %}
+
+{% block notes %}
+<p>For those who'd rather run an event loop: the handle gives a stream, readable when FrankenPHP needs the script. The callback ticks; false means the worker is drained, so the loop stops and the script returns.</p>
+<p>Everything else in the loop is yours: a socket, a stream of events, timers. Same contract as the plain loop, one method.</p>
+{% endblock %}

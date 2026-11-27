@@ -15,6 +15,6 @@
 
 {% block notes %}
 <p>The analysis from the start: now you know where it runs.</p>
-<p>Each click is a request: it sends a task, one of the four analyzer threads picks it up, and the request streams the progress back as server-sent events.</p>
+<p>Each click is a request: it sends a task, a thread of the analyzer pool picks it up, and the request streams the progress back as server-sent events.</p>
 <p>The thread id tells which one did the work.</p>
 {% endblock %}

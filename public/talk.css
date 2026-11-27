@@ -271,3 +271,11 @@ body.presenter { overflow: hidden; background: #05070b; color: var(--text); }
 
 /* a list that pauses under the mouse carries its "paused" tag */
 .slide [data-pause-on-hover] { position: relative; }
+
+/* where a slide shows on the dashboard of the start: a thumbnail, its part outlined, the rest dimmed */
+.on-dashboard { position: absolute; right: 120px; bottom: 120px; width: 340px; margin: 0; }
+.on-dashboard .shot { position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5); }
+.on-dashboard img { display: block; width: 100%; height: auto; }
+.on-dashboard .focus { position: absolute; border: 3px solid var(--accent); border-radius: 6px; box-shadow: 0 0 0 999px rgba(5, 7, 11, 0.55); }
+/* one line under the thumbnail, growing to the left */
+.on-dashboard figcaption { position: absolute; right: 0; top: 100%; margin-top: 10px; white-space: nowrap; font-size: 22px; color: var(--muted); }

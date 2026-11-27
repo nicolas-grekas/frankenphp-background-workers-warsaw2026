@@ -1,10 +1,28 @@
 {% block slide %}
-<h2>Watch: a loop that ticks</h2>
-{{ snippet('src/Wiki/Firehose.php', 'run', '6-7,10-12') }}
-<p class="caption"><code>follow()</code> hands over four times a second, whatever the stream does: <strong><code>tick()</code> without a timeout never blocks.</strong></p>
+<h2>Watch: a stream, and a tick in the loop</h2>
+{% apply highlight('php', '4,10,11') %}
+$client = new EventSourceHttpClient($this->httpClient);
+$source = $client->connect('https://stream.wikimedia.org/v2/stream/recentchange');
+
+foreach ($client->stream($source, 0.25) as $chunk) {
+    // a change, or a timeout chunk after a quarter of a second without one
+    $chunk->isTimeout() or $stats->add($chunk->getArrayData());
+
+    if ($stats->due()) {   // four times a second
+        $handle->setVars('wiki', $stats->snapshot());
+        if (!$handle->tick()) break;   // drained: a restart, a deploy
+    }
+}
+{% endapply %}
+<ul class="points small" style="margin-top: 36px">
+    <li class="step">Symfony's HttpClient: it reconnects, and resumes from the last event</li>
+    <li class="step">Plain PHP, blocking where it waits: <code>tick()</code> without a timeout never blocks</li>
+</ul>
+{{ include('talk/_on_dashboard.html.twig', {box: [17.5, 11.6, 15.6, 19.1], label: 'The changes, as they happen', at: 'top: 470px; bottom: auto; right: 150px'}) }}
 {% endblock %}
 
 {% block notes %}
-<p>The firehose doesn't wait on its handle: it calls tick() between two chunks of the stream, four times a second.</p>
-<p>Without a timeout, tick() never blocks. It consumes what FrankenPHP wrote to the handle, and returns false once the worker is drained.</p>
+<p>The firehose, simplified from src/Wiki/Firehose.php. Symfony's EventSourceHttpClient reads the server-sent events of Wikimedia, and yields a timeout chunk when nothing came for a quarter of a second: that's the clock of the worker.</p>
+<p>The tick goes inside the loop, four times a second, next to the publish. Without a timeout, tick() never blocks: it consumes what FrankenPHP sent to the handle, and returns false once the worker is drained.</p>
+<p>No event loop, no fiber: the loop blocks in the stream, and that's fine on a thread of its own.</p>
 {% endblock %}

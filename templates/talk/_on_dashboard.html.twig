@@ -1,0 +1,10 @@
+{# where a slide shows on the dashboard of the start: its thumbnail, the part outlined.
+   shot: "dashboard" or "dashboard-analysis"; box: left, top, width and height, in %;
+   at: where on the slide, when the bottom right corner is taken #}
+<figure class="on-dashboard"{% if at is defined %} style="{{ at }}"{% endif %}>
+    <div class="shot">
+        <img src="{{ asset('img/' ~ (shot|default('dashboard')) ~ '.jpg') }}" alt="The dashboard of the start" width="960" height="540">
+        <span class="focus" style="left: {{ box[0] }}%; top: {{ box[1] }}%; width: {{ box[2] }}%; height: {{ box[3] }}%"></span>
+    </div>
+    <figcaption>On the dashboard: <strong>{{ label }}</strong></figcaption>
+</figure>

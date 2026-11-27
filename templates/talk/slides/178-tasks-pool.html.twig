@@ -1,0 +1,20 @@
+{% block slide %}
+<h2>Another background worker: a pool for tasks</h2>
+<div class="cols">
+    <div class="big-code">{{ snippet('Caddyfile', '@name analyzer') }}</div>
+    <ul class="points small">
+        <li class="step">Vars share state<span class="muted">one worker writes, any request reads the latest copy</span></li>
+        <li class="step">Tasks hand work over<span class="muted">any request sends one, a thread of the pool takes it</span></li>
+        <li class="step">The answer goes back to the sender<span class="muted">with the progress on the way</span></li>
+        <li class="step">Threads that wait, warm<span class="muted"><code>num</code> sizes the pool to the work</span></li>
+    </ul>
+</div>
+<p class="caption">php/frankenphp <strong>#2636</strong> tasks</p>
+{{ include('talk/_on_dashboard.html.twig', {shot: 'dashboard-analysis', box: [77.1, 0, 22.9, 100], label: 'Click a page: its analysis'}) }}
+{% endblock %}
+
+{% block notes %}
+<p>The second kind of background worker, and a different tool. Vars are about state: one worker writes, every request reads the latest snapshot, nobody waits for anybody.</p>
+<p>Tasks are about work: a request hands a job to a pool of warm threads, one of them takes it, and the answer goes back to that request, with the progress on the way.</p>
+<p>It's what runs the analysis of the dashboard: click a page, and a thread of this pool fetches its history and its audience.</p>
+{% endblock %}

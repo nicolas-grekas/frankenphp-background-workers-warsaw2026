@@ -1,15 +1,17 @@
 {% block slide %}
-<h2>What waiting costs</h2>
+<h2>What handing work over costs</h2>
 <ul class="points">
-    <li class="step">Threads are memory<span class="muted">each worker thread boots its own kernel, and you can see it</span></li>
-    <li class="step">The queue is bounded by time<span class="muted">a task no thread takes within its pickup timeout is refused</span></li>
-    <li class="step">The worker never waits for the sender<span class="muted">unread updates are kept for it, outside memory_limit</span></li>
-    <li class="step">Only complete() completes<span class="muted">a dropped task is an abort, never a silent success</span></li>
-    <li class="step">stream_select() stops at descriptor 1024 before PHP 8.6<span class="muted">read() and tick(null) need no descriptor, Io\Poll has no limit</span></li>
+    <li class="step">A pool is threads, threads are memory<span class="muted">each one boots its own kernel: size the pool to the work</span></li>
+    <li class="step">A busy pool says no<span class="muted">a task no thread takes within its pickup timeout is refused: the request answers at once</span></li>
+    <li class="step">The sender waits for the answer<span class="muted">streaming the progress keeps its thread busy until the task completes</span></li>
+    <li class="step">Data in, data out<span class="muted">payloads and updates follow the rules of vars: null, scalars, arrays, enums</span></li>
+    <li class="step">Memory, not a broker<span class="muted">a task doesn't survive a restart: work that must goes to a real queue</span></li>
 </ul>
 {% endblock %}
 
 {% block notes %}
-<p>Tasks are not a message broker. They're a way to hand work to warm threads and get the result streamed back, with backpressure built in.</p>
-<p>Anything that must survive a restart still belongs in a real queue.</p>
+<p>What each step really costs, as for vars. A pool holds threads, and each thread holds a kernel: you size it to the work it takes on.</p>
+<p>A saturated pool answers no instead of piling work up: the task leaves the queue at its pickup timeout, and the request can say so at once.</p>
+<p>The one that waits is the sender: here the request that streams the analysis keeps its Symfony thread for a second or two.</p>
+<p>And tasks are not a message broker: anything that must survive a restart still belongs in a real queue.</p>
 {% endblock %}

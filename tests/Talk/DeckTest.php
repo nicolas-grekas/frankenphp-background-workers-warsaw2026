@@ -17,6 +17,12 @@ final class DeckTest extends KernelTestCase
         $byName = array_column($slides, 'html', 'name');
         $this->assertStringContainsString('<pre class="code" data-language="caddyfile" data-source="Caddyfile @name firehose">', $byName['100-background-worker']);
         $this->assertStringContainsString('<span class="call">tick</span>', $byName['110-the-loop']);
+        $this->assertStringContainsString('<pre class="code" data-language="caddyfile" data-source="Caddyfile @name analyzer">', $byName['178-tasks-pool'], 'tasks, a worker of their own');
+        $this->assertStringContainsString('<span class="call">getStream</span>', $byName['176-event-loop']);
+        foreach (['100-background-worker', '140-remember-code', '170-watch', '178-tasks-pool', '180-tasks-sender'] as $name) {
+            $this->assertStringContainsString('<figure class="on-dashboard">', $byName[$name], $name.' shows where it is on the dashboard');
+        }
+        $this->assertDoesNotMatchRegularExpression('/this laptop/', implode('', array_column($slides, 'notes')).implode('', $byName), 'served from SymfonyCloud');
         $this->assertStringContainsString('<iframe data-src="/"', $byName['012-dashboard']);
         $this->assertStringContainsString('<iframe data-src="/?how=1#how"', $byName['255-reveal']);
         $this->assertStringContainsString('data-room="opening"', $byName['014-build-it']);

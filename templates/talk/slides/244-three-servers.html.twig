@@ -22,5 +22,5 @@
 <p>The question I get every time: "fine for one box, but HA needs three servers". Yes, and nothing here stops you. Every node runs the same binary with the same workers, so what's local stays local and scales with the nodes.</p>
 <p>What all nodes must share goes to a shared store, as today. The difference is that you add it because of a need, not because PHP can't remember anything.</p>
 <p>And clusters get better too. A worker subscribes to Redis, Postgres LISTEN/NOTIFY or etcd, and keeps the answer in vars: requests read memory instead of paying a round trip, and nothing waits for a TTL to expire.</p>
-<p>The numbers were measured on this laptop with the dashboard's snapshot, about 7 KB: Redis GET plus unserialize, 280 µs median, on localhost, the best case. The unserialize alone takes 35 µs, five times the whole read from vars.</p>
+<p>The numbers were measured on my laptop with the dashboard's snapshot, about 7 KB: Redis GET plus unserialize, 280 µs median, on localhost, the best case. The unserialize alone takes 35 µs, five times the whole read from vars.</p>
 {% endblock %}
