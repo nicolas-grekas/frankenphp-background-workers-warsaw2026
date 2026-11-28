@@ -11,14 +11,14 @@ The app is also the deck of "The PHP runtime I want to see", SymfonyCon
 Warsaw 2026: the slides are served by the app they talk about, and the live
 ones show it running.
 
-It needs FrankenPHP with background workers, shared vars and tasks
-(php/frankenphp#2617, #2635 and #2636). On this machine, the static binary
-that live.symfony.com runs too (the older build of the playground refuses the
-hub configuration of the Caddyfile, see "The room"):
+It needs FrankenPHP with background workers, shared vars and tasks,
+php/frankenphp#2617, #2635 and #2636, not released yet. The static binary
+live.symfony.com runs has them, for Linux x86_64 with PHP 8.5:
 
 ```console
-cd ~/Code/frankenphp-wikipedia-live
-~/Code/frankenphp-bg-playground/dist/frankenphp-linux-x86_64 run
+curl -L https://github.com/symfony-tools/binary-utils/releases/download/v0.1/frankenphp.tgz | tar -xz
+composer install
+./frankenphp run
 ```
 
 Then open http://localhost:8080 for the dashboard, http://localhost:8080/talk
@@ -100,9 +100,8 @@ in 2 seconds per phone.
 
 The phones can't reach `localhost`: run the app where the room can reach it,
 and set `APP_PUBLIC_URL` to the URL printed under the QR code. On a server,
-the static binary in `~/Code/frankenphp-bg-playground/dist` (no dependency,
-PHP 8.5.12, see the README there) and the same Caddyfile, with the site
-address set to its domain: Caddy gets the certificate. From the laptop, a tunnel works too, but every
+the same static binary, which has no dependency, and the same Caddyfile, with
+the site address set to its domain: Caddy gets the certificate. From the laptop, a tunnel works too, but every
 push to every phone then goes through its uplink. Keep the admin API on
 localhost either way.
 
@@ -149,8 +148,8 @@ room scans it at the opening. To ship a new version of this app or of the binary
 bin/release --upload
 ```
 
-It packages this app as committed, with its production dependencies, and the
-static binary of `~/Code/frankenphp-bg-playground/dist` as
+It packages this app as committed, with its production dependencies, and a
+static binary of FrankenPHP, given as its argument, as
 `frankenphp-talk.tgz` and `frankenphp.tgz`, and uploads those that changed to
 the v0.1 release of symfony-tools/binary-utils; without `--upload`, the
 archives are left in `var/release`. Each start of live.symfony.com downloads
